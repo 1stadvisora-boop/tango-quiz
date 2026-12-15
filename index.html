@@ -205,7 +205,7 @@ rt { font-size: .5em; color: var(--muted); }
 <div class="app" id="app"></div>
 
 <script>
-const APP_VERSION = "2026-11-21";
+const APP_VERSION = "2026-12-15";
 const WORDS = [
   {n:388,s:1,w:"life",p:"n",m:"<ruby>生命<rt>せいめい</rt></ruby>、<ruby>命<rt>いのち</rt></ruby>",pl:"lives",ex:"The doctor saved many lives.",hl:"lives",ja:"その医者はたくさんの命を救いました。"},
   {n:389,s:1,w:"death",p:"n",m:"<ruby>死<rt>し</rt></ruby>",ex:"The novelist became famous after his death.",hl:"death",ja:"その小説家は死後、有名になりました。"},
@@ -261,7 +261,27 @@ const WORDS = [
   {n:439,s:0,w:"shine",p:"v",m:"かがやく、<ruby>光<rt>ひか</rt></ruby>る",past:"shined / shone",ex:"The lake is shining in the sunlight.",hl:"shining",ja:"その湖は太陽の光を浴びてかがやいています。"},
   {n:440,s:0,w:"southern",p:"a",m:"<ruby>南<rt>みなみ</rt></ruby>の",ex:"The hotel is in the southern part of the city.",hl:"southern",ja:"そのホテルは街の南部にあります。"},
   {n:441,s:0,w:"throughout",p:"r",m:"～の<ruby>間<rt>あいだ</rt></ruby>じゅう",ex:"I read my book throughout the day.",hl:"throughout",ja:"わたしは一日中、本を読みました。"},
-  {n:442,s:0,w:"take ～ to do",p:"p",m:"…するのに（<ruby>時間<rt>じかん</rt></ruby>）がかかる",past:"took",ex:"This plant takes a long time to grow.",hl:"takes a long time to grow",ja:"この植物は育てるのに長い時間がかかります。"}
+  {n:442,s:0,w:"take ～ to do",p:"p",m:"…するのに（<ruby>時間<rt>じかん</rt></ruby>）がかかる",past:"took",ex:"This plant takes a long time to grow.",hl:"takes a long time to grow",ja:"この植物は育てるのに長い時間がかかります。"},
+  {n:443,s:1,w:"speech",p:"n",m:"<ruby>演説<rt>えんぜつ</rt></ruby>、スピーチ",ex:"I gave a speech in English.",hl:"speech",ja:"わたしは英語でスピーチをしました。"},
+  {n:444,s:1,w:"article",p:"n",m:"<ruby>記事<rt>きじ</rt></ruby>",ex:"I read an article on Japanese history.",hl:"article",ja:"わたしは日本の歴史についての記事を読みました。"},
+  {n:445,s:1,w:"step",p:"n",m:"<ruby>一歩<rt>いっぽ</rt></ruby>",ex:"Take one step backward.",hl:"step",ja:"一歩、後ろに下がってください。"},
+  {n:446,s:1,w:"trouble",p:"n",m:"<ruby>困難<rt>こんなん</rt></ruby>、<ruby>苦労<rt>くろう</rt></ruby>",ex:"I had no trouble during the trip.",hl:"trouble",ja:"その旅行中に、困ったことは何もありませんでした。"},
+  {n:447,s:0,w:"gesture",p:"n",m:"<ruby>身<rt>み</rt></ruby>ぶり、ジェスチャー",ex:"When John speaks, he uses many gestures.",hl:"gestures",ja:"話すときにジョンはジェスチャーをたくさん使います。"},
+  {n:448,s:0,w:"discussion",p:"n",m:"<ruby>話<rt>はな</rt></ruby>し<ruby>合<rt>あ</rt></ruby>い",ex:"We had a discussion about global warming.",hl:"discussion",ja:"わたしたちは地球温暖化について話し合いをしました。"},
+  {n:449,s:0,w:"habit",p:"n",m:"（<ruby>個人<rt>こじん</rt></ruby>の）<ruby>習慣<rt>しゅうかん</rt></ruby>",ex:"Reading every day is a good habit.",hl:"habit",ja:"毎日読書をするのはよい習慣です。"},
+  {n:450,s:0,w:"variety",p:"n",m:"いろいろ",ex:"My uncle grows a wide variety of crops.",hl:"variety",ja:"わたしのおじはいろいろな種類の作物を育てています。"},
+  {n:451,s:1,w:"check",p:"v",m:"（～を）<ruby>確<rt>たし</rt></ruby>かめる",ex:"I checked the map of the park.",hl:"checked",ja:"ぼくはその公園の地図を確認しました。"},
+  {n:452,s:1,w:"hurt",p:"v",m:"<ruby>痛<rt>いた</rt></ruby>む",past:"hurt",ex:"When I walk, my ankle hurts.",hl:"hurts",ja:"歩くと、足首が痛みます。"},
+  {n:453,s:1,w:"support",p:"v",m:"～を<ruby>支援<rt>しえん</rt></ruby>する",ex:"My brother always supports me in everything.",hl:"supports",ja:"すべてにおいて、兄はいつもわたしを支援してくれます。"},
+  {n:454,s:1,w:"paint",p:"v",m:"（～に）ペンキをぬる",ex:"I painted the wall this afternoon.",hl:"painted",ja:"わたしは今日の午後、かべにペンキをぬりました。"},
+  {n:455,s:0,w:"forgive",p:"v",m:"（～を）<ruby>許<rt>ゆる</rt></ruby>す",past:"forgave",ex:"My father forgave me for breaking the vase.",hl:"forgave",ja:"父は、ぼくが花びんを割ったのを許してくれました。"},
+  {n:456,s:0,w:"global",p:"a",m:"<ruby>世界的<rt>せかいてき</rt></ruby>な、<ruby>地球上<rt>ちきゅうじょう</rt></ruby>の",ex:"We need a global view for the 21st century.",hl:"global",ja:"わたしたちは21世紀のための世界的視野を持たなくてはなりません。"},
+  {n:457,s:0,w:"unfortunately",p:"d",m:"<ruby>不運<rt>ふうん</rt></ruby>にも、<ruby>残念<rt>ざんねん</rt></ruby>ながら",ex:"Unfortunately, the restaurant was closed.",hl:"Unfortunately",ja:"残念ながら、そのレストランは閉まっていました。"},
+  {n:458,s:1,w:"be in a hurry",p:"p",m:"<ruby>急<rt>いそ</rt></ruby>いでいる",past:"was / were",ex:"I'm in a hurry now. I'll call you later.",hl:"'m in a hurry",ja:"ぼくは今、急いでいるんだ。あとで君に電話するよ。"},
+  {n:459,s:1,w:"break down",p:"p",m:"<ruby>故障<rt>こしょう</rt></ruby>する",past:"broke",ex:"My father's car broke down this morning.",hl:"broke down",ja:"今朝、父の車が故障しました。"},
+  {n:460,s:1,w:"happen to do",p:"p",m:"たまたま～する",ex:"I happened to meet Anna at a shop.",hl:"happened to meet",ja:"わたしは店でたまたまアンナに会いました。"},
+  {n:461,s:1,w:"take a rest",p:"p",m:"<ruby>休<rt>きゅう</rt></ruby>けいする",past:"took",ex:"Why don't we take a rest?",hl:"take a rest",ja:"休けいしませんか。"},
+  {n:462,s:0,w:"as ～ as one can",p:"p",m:"（<ruby>人<rt>ひと</rt></ruby>）ができるだけ～",ex:"I'll come back as soon as I can.",hl:"as soon as I can",ja:"できるだけ早く、帰ってくるね。"}
 ];
 const POS = {n:["名","pos-n"],v:["動","pos-v"],a:["形","pos-a"],d:["副","pos-d"],r:["前","pos-r"],p:["熟","pos-p"]};
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
@@ -276,7 +296,8 @@ const WEEKS = {
   "21": { label: "WEEK 21", sub: "388–407", test: w => w.n >= 388 && w.n <= 407 },
   "22": { label: "WEEK 22", sub: "408–427", test: w => w.n >= 408 && w.n <= 427 },
   "23": { label: "WEEK 23", sub: "428–442", test: w => w.n >= 428 && w.n <= 442 },
-  "all": { label: "ぜんぶ", sub: "388–442", test: () => true }
+  "24": { label: "WEEK 24", sub: "443–462", test: w => w.n >= 443 && w.n <= 462 },
+  "all": { label: "ぜんぶ", sub: "388–462", test: () => true }
 };
 const weekWords = () => WORDS.filter(WEEKS[store.week].test);
 const weekLabel = () => WEEKS[store.week].label;
@@ -358,7 +379,7 @@ function home() {
     <div class="top"><h1>たんごクイズ</h1><span class="unit">${weekLabel()}</span></div>
     <div class="panel">
       <div class="label">どの ページ？</div>
-      <div class="seg four" id="weekSeg">${Object.entries(WEEKS).map(([k, r]) =>
+      <div class="seg five" id="weekSeg">${Object.entries(WEEKS).map(([k, r]) =>
         `<button type="button" data-k="${k}" aria-pressed="${store.week === k}">${r.label}<small>${r.sub}</small></button>`).join("")}</div>
       <div class="summary">
         <svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="8"/>
