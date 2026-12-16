@@ -205,7 +205,7 @@ rt { font-size: .5em; color: var(--muted); }
 <div class="app" id="app"></div>
 
 <script>
-const APP_VERSION = "2026-12-15";
+const APP_VERSION = "2026-12-16";
 const WORDS = [
   {n:388,s:1,w:"life",p:"n",m:"<ruby>生命<rt>せいめい</rt></ruby>、<ruby>命<rt>いのち</rt></ruby>",pl:"lives",ex:"The doctor saved many lives.",hl:"lives",ja:"その医者はたくさんの命を救いました。"},
   {n:389,s:1,w:"death",p:"n",m:"<ruby>死<rt>し</rt></ruby>",ex:"The novelist became famous after his death.",hl:"death",ja:"その小説家は死後、有名になりました。"},
@@ -291,6 +291,8 @@ const KEY = "unit63-tango-v1";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 const store = Object.assign({ marks: {}, week: "22", range: "all", count: 10, mode: "read", auto: true }, load());
+// この端末・ブラウザで記録を保存できるかを確認(保存できない環境では画面に表示する)
+const canStore = (() => { try { localStorage.setItem(KEY + ":t", "1"); const ok = localStorage.getItem(KEY + ":t") === "1"; localStorage.removeItem(KEY + ":t"); return ok; } catch (e) { return false; } })();
 const mark = n => store.marks[n] || 0;
 const WEEKS = {
   "21": { label: "WEEK 21", sub: "388–407", test: w => w.n >= 388 && w.n <= 407 },
@@ -405,7 +407,8 @@ function home() {
     <button type="button" class="big-btn" id="startBtn">スタート！</button>
     <button type="button" class="sub-btn" id="listBtn">たんごリストを見る・聞く</button>
     <button type="button" class="sub-btn" id="testBtn">${SPK} 音のテスト(Hello!)</button>
-    <p class="note">版 ${APP_VERSION} ・ ${WORDS.length}語 ・ 音声: ${nativeTTS ? "アプリ内蔵" : webTTS ? "ブラウザ" : "なし"}</p>`;
+    ${canStore ? "" : `<div class="warn">この開き方では □□□ の記録を保存できません(アプリを閉じると消えます)。Chrome で https://1stadvisora-boop.github.io/tango-quiz/ を開くか、Android アプリ版を使ってください。</div>`}
+    <p class="note">版 ${APP_VERSION} ・ ${WORDS.length}語 ・ 音声: ${nativeTTS ? "アプリ内蔵" : webTTS ? "ブラウザ" : "なし"} ・ 記録: ${canStore ? "保存OK" : "保存できません"}</p>`;
   $app.querySelector("#weekSeg").onclick = e => { const b = e.target.closest("button"); if (b) { store.week = b.dataset.k; save(); home(); } };
   $app.querySelector("#rangeSeg").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) { store.range = b.dataset.k; save(); home(); } };
   $app.querySelector("#countSeg").onclick = e => { const b = e.target.closest("button"); if (b) { store.count = +b.dataset.c; save(); home(); } };
