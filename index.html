@@ -205,7 +205,7 @@ rt { font-size: .5em; color: var(--muted); }
 <div class="app" id="app"></div>
 
 <script>
-const APP_VERSION = "2026-12-16";
+const APP_VERSION = "2026-12-21";
 const WORDS = [
   {n:388,s:1,w:"life",p:"n",m:"<ruby>生命<rt>せいめい</rt></ruby>、<ruby>命<rt>いのち</rt></ruby>",pl:"lives",ex:"The doctor saved many lives.",hl:"lives",ja:"その医者はたくさんの命を救いました。"},
   {n:389,s:1,w:"death",p:"n",m:"<ruby>死<rt>し</rt></ruby>",ex:"The novelist became famous after his death.",hl:"death",ja:"その小説家は死後、有名になりました。"},
@@ -338,12 +338,17 @@ function speakWeb(t, rate) {
 function speakText(text, rate = 0.9) {
   const t = text.replace(/～/g, "").replace(/\s+/g, " ").trim();
   if (nativeTTS) {
-    let ok = false;
-    try { ok = nativeTTS.speak(t, rate); } catch (e) { ok = false; }
-    if (ok) return;
-    let why = ""; try { why = nativeTTS.status(); } catch (e) {}
-    if (webTTS) { speakWeb(t, rate); return; }
-    toast("端末の読み上げ機能を使えません" + (why ? "(" + why + ")" : "") + "。設定→「テキスト読み上げ」で英語の音声データを確認してください");
+    // 起動直後は読み上げエンジンの準備中のことがあるので、少し待って再試行する
+    const tryNative = (left) => {
+      let ok = false;
+      try { ok = nativeTTS.speak(t, rate); } catch (e) { ok = false; }
+      if (ok) return;
+      let ready = false, why = "";
+      try { ready = nativeTTS.ready(); why = nativeTTS.status(); } catch (e) {}
+      if (!ready && left > 0) { setTimeout(() => tryNative(left - 1), 400); return; }
+      toast("端末の読み上げを使えません: " + (why || "不明") + "。「音のテスト」を長押しで再起動できます");
+    };
+    tryNative(8);
     return;
   }
   if (!webTTS) { toast("このブラウザは音声読み上げに対応していません。Chrome で開いてください"); return; }
@@ -408,7 +413,7 @@ function home() {
     <button type="button" class="sub-btn" id="listBtn">たんごリストを見る・聞く</button>
     <button type="button" class="sub-btn" id="testBtn">${SPK} 音のテスト(Hello!)</button>
     ${canStore ? "" : `<div class="warn">この開き方では □□□ の記録を保存できません(アプリを閉じると消えます)。Chrome で https://1stadvisora-boop.github.io/tango-quiz/ を開くか、Android アプリ版を使ってください。</div>`}
-    <p class="note">版 ${APP_VERSION} ・ ${WORDS.length}語 ・ 音声: ${nativeTTS ? "アプリ内蔵" : webTTS ? "ブラウザ" : "なし"} ・ 記録: ${canStore ? "保存OK" : "保存できません"}</p>`;
+    <p class="note">版 ${APP_VERSION} ・ ${WORDS.length}語 ・ 音声: ${nativeTTS ? "アプリ内蔵(" + (() => { try { return nativeTTS.status(); } catch (e) { return "?"; } })() + ")" : webTTS ? "ブラウザ" : "なし"} ・ 記録: ${canStore ? "保存OK" : "保存できません"}</p>`;
   $app.querySelector("#weekSeg").onclick = e => { const b = e.target.closest("button"); if (b) { store.week = b.dataset.k; save(); home(); } };
   $app.querySelector("#rangeSeg").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) { store.range = b.dataset.k; save(); home(); } };
   $app.querySelector("#countSeg").onclick = e => { const b = e.target.closest("button"); if (b) { store.count = +b.dataset.c; save(); home(); } };
@@ -417,6 +422,9 @@ function home() {
   $app.querySelector("#startBtn").onclick = () => startQuiz(RANGES[store.range].pick());
   $app.querySelector("#listBtn").onclick = list;
   $app.querySelector("#testBtn").onclick = () => { speakText("Hello! Let's study English words.", 0.9); toast("再生中… 聞こえなければ、音量(メディア)とマナーモードを確認してください"); };
+  if (nativeTTS) { let pt; const tb = $app.querySelector("#testBtn");
+    tb.addEventListener("touchstart", () => { pt = setTimeout(() => { try { nativeTTS.restart(); } catch (e) {} toast("読み上げエンジンを再起動しました。もう一度「音のテスト」を押してください"); setTimeout(home, 1500); }, 800); }, { passive: true });
+    tb.addEventListener("touchend", () => clearTimeout(pt)); tb.addEventListener("touchcancel", () => clearTimeout(pt)); }
 }
 
 /* ---------- QUIZ ---------- */

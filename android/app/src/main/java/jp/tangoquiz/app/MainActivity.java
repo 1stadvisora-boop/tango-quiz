@@ -23,13 +23,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        tts = new TextToSpeech(this, status -> {
-            if (status != TextToSpeech.SUCCESS) { ttsStatus = "読み上げエンジンを起動できません"; return; }
-            int r = tts.setLanguage(Locale.US);
-            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) r = tts.setLanguage(Locale.ENGLISH);
-            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) { ttsStatus = "英語の音声データがありません"; return; }
-            ttsReady = true; ttsStatus = "OK";
-        });
+        initTts();
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -50,16 +44,44 @@ public class MainActivity extends Activity {
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
     }
 
+    private void initTts() {
+        ttsStatus = "初期化中";
+        tts = new TextToSpeech(this, status -> {
+            if (status != TextToSpeech.SUCCESS) { ttsStatus = "読み上げエンジンを起動できません(設定→テキスト読み上げ で Google音声サービス を選択)"; ttsReady = false; return; }
+            int r = tts.setLanguage(Locale.US);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) r = tts.setLanguage(Locale.ENGLISH);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                // 英語データが無くても、エンジン標準の声で読み上げを試みる
+                ttsStatus = "英語の音声データがありません(設定→テキスト読み上げ→音声データをインストール)";
+            } else {
+                ttsStatus = "OK";
+            }
+            ttsReady = true;
+        });
+    }
+
     class Bridge {
         @JavascriptInterface
         public boolean available() { return ttsReady; }
         @JavascriptInterface
-        public String status() { return ttsStatus; }
+        public String status() {
+            String eng = "";
+            try { eng = (tts != null && tts.getDefaultEngine() != null) ? " / エンジン: " + tts.getDefaultEngine() : ""; } catch (Exception e) {}
+            return ttsStatus + eng;
+        }
+        @JavascriptInterface
+        public boolean ready() { return ttsReady; }
+        @JavascriptInterface
+        public void restart() { runOnUiThread(() -> { try { if (tts != null) tts.shutdown(); } catch (Exception e) {} initTts(); }); }
         @JavascriptInterface
         public boolean speak(String text, float rate) {
-            if (!ttsReady) return false;
-            tts.setSpeechRate(rate);
-            return tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tango") == TextToSpeech.SUCCESS;
+            if (!ttsReady || tts == null) return false;
+            try {
+                tts.setSpeechRate(rate);
+                int r = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tango");
+                if (r != TextToSpeech.SUCCESS) { ttsStatus = "再生エラー(" + r + ")"; restart(); return false; }
+                return true;
+            } catch (Exception e) { ttsStatus = "再生エラー: " + e.getMessage(); return false; }
         }
     }
 
