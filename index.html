@@ -73,6 +73,7 @@ rt { font-size: .5em; color: var(--muted); }
 .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 .seg.four { grid-template-columns: repeat(4, 1fr); }
 .seg.four button { padding-inline: 2px; font-size: 15px; }
+.seg.three { grid-template-columns: repeat(3, 1fr); }
 .seg.five { grid-template-columns: repeat(6, 1fr); }
 .seg.five button { grid-column: span 2; }
 .seg.five button:nth-child(4) { grid-column: 2 / span 2; }
@@ -205,7 +206,7 @@ rt { font-size: .5em; color: var(--muted); }
 <div class="app" id="app"></div>
 
 <script>
-const APP_VERSION = "2026-12-21";
+const APP_VERSION = "2026-12-22";
 const WORDS = [
   {n:388,s:1,w:"life",p:"n",m:"<ruby>生命<rt>せいめい</rt></ruby>、<ruby>命<rt>いのち</rt></ruby>",pl:"lives",ex:"The doctor saved many lives.",hl:"lives",ja:"その医者はたくさんの命を救いました。"},
   {n:389,s:1,w:"death",p:"n",m:"<ruby>死<rt>し</rt></ruby>",ex:"The novelist became famous after his death.",hl:"death",ja:"その小説家は死後、有名になりました。"},
@@ -281,7 +282,27 @@ const WORDS = [
   {n:459,s:1,w:"break down",p:"p",m:"<ruby>故障<rt>こしょう</rt></ruby>する",past:"broke",ex:"My father's car broke down this morning.",hl:"broke down",ja:"今朝、父の車が故障しました。"},
   {n:460,s:1,w:"happen to do",p:"p",m:"たまたま～する",ex:"I happened to meet Anna at a shop.",hl:"happened to meet",ja:"わたしは店でたまたまアンナに会いました。"},
   {n:461,s:1,w:"take a rest",p:"p",m:"<ruby>休<rt>きゅう</rt></ruby>けいする",past:"took",ex:"Why don't we take a rest?",hl:"take a rest",ja:"休けいしませんか。"},
-  {n:462,s:0,w:"as ～ as one can",p:"p",m:"（<ruby>人<rt>ひと</rt></ruby>）ができるだけ～",ex:"I'll come back as soon as I can.",hl:"as soon as I can",ja:"できるだけ早く、帰ってくるね。"}
+  {n:462,s:0,w:"as ～ as one can",p:"p",m:"（<ruby>人<rt>ひと</rt></ruby>）ができるだけ～",ex:"I'll come back as soon as I can.",hl:"as soon as I can",ja:"できるだけ早く、帰ってくるね。"},
+  {n:463,s:1,w:"hole",p:"n",m:"<ruby>穴<rt>あな</rt></ruby>",ex:"There is a hole in my sock.",hl:"hole",ja:"わたしのくつ下に穴があいています。"},
+  {n:464,s:1,w:"neighbor",p:"n",m:"<ruby>近所<rt>きんじょ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>",ex:"We invited our neighbors to a barbecue.",hl:"neighbors",ja:"わたしたちは近所の人たちをバーベキューに招待しました。"},
+  {n:465,s:1,w:"capital",p:"n",m:"<ruby>首都<rt>しゅと</rt></ruby>",ex:"Tokyo is the capital of Japan.",hl:"capital",ja:"東京は日本の首都です。"},
+  {n:466,s:1,w:"state",p:"n",m:"（アメリカなどの）<ruby>州<rt>しゅう</rt></ruby>",ex:"I live in the state of California.",hl:"state",ja:"わたしはカリフォルニア州に住んでいます。"},
+  {n:467,s:0,w:"continent",p:"n",m:"<ruby>大陸<rt>たいりく</rt></ruby>",ex:"Kenya is on the African continent.",hl:"continent",ja:"ケニアはアフリカ大陸にあります。"},
+  {n:468,s:0,w:"harbor",p:"n",m:"<ruby>港<rt>みなと</rt></ruby>",ex:"I saw a lot of ships in the harbor.",hl:"harbor",ja:"わたしは港でたくさんの船を見ました。"},
+  {n:469,s:0,w:"population",p:"n",m:"<ruby>人口<rt>じんこう</rt></ruby>",ex:"China has a large population.",hl:"population",ja:"中国は人口が多いです。"},
+  {n:470,s:0,w:"battle",p:"n",m:"<ruby>戦<rt>たたか</rt></ruby>い、<ruby>戦<rt>せん</rt></ruby>とう",ex:"There was a battle in Sekigahara in 1600.",hl:"battle",ja:"1600年に、関ヶ原で戦いがありました。"},
+  {n:471,s:0,w:"engine",p:"n",m:"エンジン",ex:"The engine suddenly stopped.",hl:"engine",ja:"エンジンが突然止まりました。"},
+  {n:472,s:1,w:"thank",p:"v",m:"～に<ruby>感謝<rt>かんしゃ</rt></ruby>する、<ruby>礼<rt>れい</rt></ruby>を<ruby>言<rt>い</rt></ruby>う",ex:"I thanked my uncle for the present.",hl:"thanked",ja:"ぼくはおじにプレゼントのお礼を言いました。"},
+  {n:473,s:1,w:"fix",p:"v",m:"～を<ruby>修理<rt>しゅうり</rt></ruby>する",ex:"My father fixed the fence.",hl:"fixed",ja:"わたしの父は柵を修理しました。"},
+  {n:474,s:1,w:"attack",p:"v",m:"（～を）こうげきする",ex:"The dog attacked the thief.",hl:"attacked",ja:"そのイヌは泥棒をこうげきしました。"},
+  {n:475,s:1,w:"worry",p:"v",m:"～を<ruby>心配<rt>しんぱい</rt></ruby>させる、<ruby>心配<rt>しんぱい</rt></ruby>する",past:"worried",ex:"Don't worry. Everything will be fine.",hl:"worry",ja:"心配しないで。すべてうまくいくよ。"},
+  {n:476,s:1,w:"normal",p:"a",m:"ふつうの",ex:"In Japan, 30 degrees Celsius is normal in summer.",hl:"normal",ja:"日本では、夏にセ氏30度はふつうです。"},
+  {n:477,s:0,w:"perfect",p:"a",m:"<ruby>完<rt>かん</rt></ruby>ぺきな、<ruby>完全<rt>かんぜん</rt></ruby>な",ex:"Your English is perfect.",hl:"perfect",ja:"あなたの英語は完ぺきです。"},
+  {n:478,s:1,w:"be satisfied with ～",p:"p",m:"～に<ruby>満足<rt>まんぞく</rt></ruby>している",past:"was / were",ex:"I'm satisfied with my new bicycle.",hl:"'m satisfied with",ja:"わたしは新しい自転車に満足しています。"},
+  {n:479,s:1,w:"be pleased to do",p:"p",m:"～してうれしい",past:"was / were",ex:"I'm pleased to meet you.",hl:"'m pleased to meet",ja:"あなたにお会いできてうれしいです。"},
+  {n:480,s:1,w:"put out ～",p:"p",m:"（<ruby>明<rt>あ</rt></ruby>かり、<ruby>火<rt>ひ</rt></ruby>）を<ruby>消<rt>け</rt></ruby>す",past:"put",ex:"Firefighters put out the fire in 30 minutes.",hl:"put out",ja:"消防士たちは、30分でその火事を消し止めました。"},
+  {n:481,s:0,w:"cut down ～",p:"p",m:"～を<ruby>切<rt>き</rt></ruby>りたおす",past:"cut",ex:"He cut down a tree in his backyard.",hl:"cut down",ja:"かれは裏庭の木を切りたおしました。"},
+  {n:482,s:0,w:"fill up with ～",p:"p",m:"～でいっぱいになる",ex:"Her eyes filled up with tears.",hl:"filled up with",ja:"かの女の目は、なみだでいっぱいになりました。"}
 ];
 const POS = {n:["名","pos-n"],v:["動","pos-v"],a:["形","pos-a"],d:["副","pos-d"],r:["前","pos-r"],p:["熟","pos-p"]};
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
@@ -299,7 +320,8 @@ const WEEKS = {
   "22": { label: "WEEK 22", sub: "408–427", test: w => w.n >= 408 && w.n <= 427 },
   "23": { label: "WEEK 23", sub: "428–442", test: w => w.n >= 428 && w.n <= 442 },
   "24": { label: "WEEK 24", sub: "443–462", test: w => w.n >= 443 && w.n <= 462 },
-  "all": { label: "ぜんぶ", sub: "388–462", test: () => true }
+  "25": { label: "WEEK 25", sub: "463–482", test: w => w.n >= 463 && w.n <= 482 },
+  "all": { label: "ぜんぶ", sub: "388–482", test: () => true }
 };
 const weekWords = () => WORDS.filter(WEEKS[store.week].test);
 const weekLabel = () => WEEKS[store.week].label;
@@ -386,7 +408,7 @@ function home() {
     <div class="top"><h1>たんごクイズ</h1><span class="unit">${weekLabel()}</span></div>
     <div class="panel">
       <div class="label">どの ページ？</div>
-      <div class="seg five" id="weekSeg">${Object.entries(WEEKS).map(([k, r]) =>
+      <div class="seg three" id="weekSeg">${Object.entries(WEEKS).map(([k, r]) =>
         `<button type="button" data-k="${k}" aria-pressed="${store.week === k}">${r.label}<small>${r.sub}</small></button>`).join("")}</div>
       <div class="summary">
         <svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="8"/>
