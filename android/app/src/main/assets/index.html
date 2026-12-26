@@ -227,7 +227,7 @@ rt { font-size: .5em; color: var(--muted); }
 <div class="app" id="app"></div>
 
 <script>
-const APP_VERSION = "2026-12-27";
+const APP_VERSION = "2026-12-27b";
 const WORDS = [
   {n:388,s:1,w:"life",p:"n",m:"<ruby>生命<rt>せいめい</rt></ruby>、<ruby>命<rt>いのち</rt></ruby>",pl:"lives",ex:"The doctor saved many lives.",hl:"lives",ja:"その医者はたくさんの命を救いました。"},
   {n:389,s:1,w:"death",p:"n",m:"<ruby>死<rt>し</rt></ruby>",ex:"The novelist became famous after his death.",hl:"death",ja:"その小説家は死後、有名になりました。"},
@@ -335,6 +335,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catc
 const store = Object.assign({ marks: {}, history: [], week: "22", range: "all", count: 10, mode: "read", auto: true }, load());
 if (!Array.isArray(store.history)) store.history = [];
 if (!store.cloud) store.cloud = { url: "", name: "", pending: [] };
+if (store.cloud.pin == null) store.cloud.pin = ""; // 設定画面の暗証番号(4〜8けた、空なら なし)
 if (!store.dev) { store.dev = Math.random().toString(36).slice(2, 8); save(); }
 // この端末・ブラウザで記録を保存できるかを確認(保存できない環境では画面に表示する)
 const canStore = (() => { try { localStorage.setItem(KEY + ":t", "1"); const ok = localStorage.getItem(KEY + ":t") === "1"; localStorage.removeItem(KEY + ":t"); return ok; } catch (e) { return false; } })();
@@ -470,7 +471,7 @@ function home() {
   $app.querySelector("#startBtn").onclick = () => startQuiz(RANGES[store.range].pick());
   $app.querySelector("#listBtn").onclick = list;
   $app.querySelector("#histBtn").onclick = history;
-  $app.querySelector("#cloudBtn").onclick = cloudSettings;
+  $app.querySelector("#cloudBtn").onclick = () => store.cloud.pin ? askPin() : cloudSettings();
   $app.querySelector("#testBtn").onclick = () => { speakText("Hello! Let's study English words.", 0.9); toast("再生中… 聞こえなければ、音量(メディア)とマナーモードを確認してください"); };
   if (nativeTTS) { let pt; const tb = $app.querySelector("#testBtn");
     tb.addEventListener("touchstart", () => { pt = setTimeout(() => { try { nativeTTS.restart(); } catch (e) {} toast("読み上げエンジンを再起動しました。もう一度「音のテスト」を押してください"); setTimeout(home, 1500); }, 800); }, { passive: true });
@@ -632,6 +633,21 @@ async function fetchCloud() {
   cloudCache = j.items.sort((a, b) => b.t - a.t);
   return cloudCache;
 }
+function askPin() {
+  $app.innerHTML = `
+    <div class="top"><button type="button" class="icon-btn" id="back">← もどる</button><span class="unit">共有の設定</span></div>
+    <div class="panel">
+      <p class="help">この画面は おうちの人用です。暗証番号を入れてください。</p>
+      <label class="field"><span>暗証番号</span><input type="password" id="pinIn" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      <div class="btns"><button type="button" class="big-btn" id="pinOk">ひらく</button></div>
+      <p class="note" id="pinMsg"></p>
+    </div>`;
+  $app.querySelector("#back").onclick = home;
+  const inp = $app.querySelector("#pinIn"), msg = $app.querySelector("#pinMsg");
+  const go = () => { if (inp.value === store.cloud.pin) cloudSettings(); else { msg.textContent = "暗証番号がちがいます"; inp.value = ""; inp.focus(); } };
+  $app.querySelector("#pinOk").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  inp.focus();
+}
 function cloudSettings() {
   $app.innerHTML = `
     <div class="top"><button type="button" class="icon-btn" id="back">← もどる</button><span class="unit">共有の設定</span></div>
@@ -641,6 +657,8 @@ function cloudSettings() {
         <input type="url" id="cloudUrl" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(store.cloud.url || "")}"></label>
       <label class="field"><span>この端末で学習する人の なまえ(親のスマホは空欄でOK)</span>
         <input type="text" id="cloudName" maxlength="20" placeholder="例: はると" value="${esc(store.cloud.name || "")}"></label>
+      <label class="field"><span>この設定画面の暗証番号(4〜8けたの数字。空欄なら かけない)</span>
+        <input type="password" id="cloudPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="例: 1234" value="${esc(store.cloud.pin || "")}"></label>
       <div class="btns">
         <button type="button" class="big-btn" id="cloudSave">保存して接続をテスト</button>
         ${store.cloud.url ? `<button type="button" class="sub-btn" id="cloudOff">共有をやめる(URLを消す)</button>` : ""}
@@ -662,8 +680,9 @@ function cloudSettings() {
   $app.querySelector("#back").onclick = home;
   const msg = $app.querySelector("#cloudMsg");
   $app.querySelector("#cloudSave").onclick = async () => {
-    const url = $app.querySelector("#cloudUrl").value.trim(), name = $app.querySelector("#cloudName").value.trim();
-    store.cloud.url = url; store.cloud.name = name; save();
+    const url = $app.querySelector("#cloudUrl").value.trim(), name = $app.querySelector("#cloudName").value.trim(), pin = $app.querySelector("#cloudPin").value.trim();
+    if (pin && !/^\d{4,8}$/.test(pin)) { msg.textContent = "暗証番号は 4〜8けたの数字にしてください"; return; }
+    store.cloud.url = url; store.cloud.name = name; store.cloud.pin = pin; save();
     if (!url) { msg.textContent = "URL が空です"; return; }
     if (!cloudOk()) { msg.textContent = "URL の形が違います。https://script.google.com/macros/s/…/exec の形で貼り付けてください"; return; }
     msg.textContent = "接続中…";
@@ -678,7 +697,7 @@ function cloudSettings() {
       setTimeout(home, 1800);
     } catch (e) { msg.textContent = "接続できませんでした: " + (e.message || e) + "。URL と、デプロイの設定(ウェブアプリ・全員)を確認してください"; }
   };
-  const off = $app.querySelector("#cloudOff"); if (off) off.onclick = () => { store.cloud = { url: "", name: "", pending: [] }; save(); home(); };
+  const off = $app.querySelector("#cloudOff"); if (off) off.onclick = () => { store.cloud = { url: "", name: "", pending: [], pin: store.cloud.pin }; save(); home(); };
   window.scrollTo(0, 0);
 }
 
