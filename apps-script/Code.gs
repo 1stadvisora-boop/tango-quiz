@@ -1,0 +1,52 @@
+// たんごクイズ 学習のきろく 共有用スクリプト
+// このスプレッドシートに、スマホのアプリから送られた記録を保存し、別の端末から読み出せるようにします。
+
+const SHEET_NAME = "きろく";
+const HEADER = ["日時", "なまえ", "ページ", "はんい", "モード", "もんすう", "正解", "所要秒", "端末ID", "記録ID"];
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) { sh = ss.insertSheet(SHEET_NAME); }
+  if (sh.getLastRow() === 0) { sh.appendRow(HEADER); sh.setFrozenRows(1); }
+  return sh;
+}
+
+// アプリから記録を受け取る(POST)
+function doPost(e) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const body = JSON.parse(e.postData.contents || "{}");
+    const items = Array.isArray(body.items) ? body.items : [body];
+    const sh = sheet_();
+    const existing = new Set(sh.getLastRow() > 1 ? sh.getRange(2, 10, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : []);
+    let added = 0;
+    items.forEach(x => {
+      if (!x || !x.id || existing.has(String(x.id))) return;
+      sh.appendRow([new Date(Number(x.t)), x.name || "", x.w || "", x.rg || "", x.m === "listen" ? "聞いて" : "見て", Number(x.n), Number(x.r), Number(x.s || 0), x.dev || "", String(x.id)]);
+      existing.add(String(x.id)); added++;
+    });
+    return json_({ ok: true, added });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  } finally { lock.releaseLock(); }
+}
+
+// 記録を読み出す(GET)  ?limit=300
+function doGet(e) {
+  const sh = sheet_();
+  const n = sh.getLastRow() - 1;
+  if (n <= 0) return json_({ ok: true, items: [] });
+  const limit = Math.min(Number((e && e.parameter && e.parameter.limit) || 300), 1000);
+  const start = Math.max(2, n + 2 - limit);
+  const rows = sh.getRange(start, 1, n + 2 - start, 10).getValues();
+  const items = rows.filter(r => r[0]).map(r => ({
+    t: new Date(r[0]).getTime(), name: String(r[1]), w: String(r[2]), rg: String(r[3]), m: r[4] === "聞いて" ? "listen" : "read",
+    n: Number(r[5]), r: Number(r[6]), s: Number(r[7]), dev: String(r[8]), id: String(r[9])
+  }));
+  return json_({ ok: true, items });
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
