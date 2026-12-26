@@ -1,11 +1,19 @@
 // たんごクイズ 学習のきろく 共有用スクリプト
-// このスプレッドシートに、スマホのアプリから送られた記録を保存し、別の端末から読み出せるようにします。
+// スマホのアプリから送られた記録をスプレッドシートに保存し、別の端末から読み出せるようにします。
+// script.google.com で「新しいプロジェクト」として作った場合、スプレッドシートは初回に自動で作られます(Google ドライブ内「たんごクイズ きろく」)。
 
 const SHEET_NAME = "きろく";
 const HEADER = ["日時", "なまえ", "ページ", "はんい", "モード", "もんすう", "正解", "所要秒", "端末ID", "記録ID", "まちがえた語(番号)"];
 
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  // スプレッドシートに紐づいていない(script.google.com から直接作った)場合は、自動で作成して記憶する
+  let ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    const props = PropertiesService.getScriptProperties();
+    const id = props.getProperty("SHEET_ID");
+    if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+    if (!ss) { ss = SpreadsheetApp.create("たんごクイズ きろく"); props.setProperty("SHEET_ID", ss.getId()); }
+  }
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) { sh = ss.insertSheet(SHEET_NAME); }
   if (sh.getLastRow() === 0) { sh.appendRow(HEADER); sh.setFrozenRows(1); }
