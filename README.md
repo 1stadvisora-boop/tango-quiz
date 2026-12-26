@@ -8,3 +8,7 @@
 ## ファイル
 - `index.html` … アプリ本体(単語データもこの中)
 - `manifest.webmanifest` / `sw.js` / `icon-*.png` … ホーム画面インストールとオフライン動作用
+
+## 保護者ページ
+
+学習のきろくの集計は https://1stadvisora-boop.github.io/tango-quiz/parent.html で見られます。設定手順は `apps-script/README.md`。

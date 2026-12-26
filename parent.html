@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a4fa0">
+<title>たんごクイズ 保護者ページ</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* 保護者向け: 青を基調にした一覧画面。子ども向け(ピンク)と区別する */
+:root {
+  --bg: #f4f6fb; --paper: #ffffff; --ink: #24283a; --muted: #6b7088; --line: #d8dcea;
+  --accent: #3a4fa0; --accent-bg: #e3e8f7; --pink: #c43a52; --pink-bg: #fbe3e6;
+  --good: #1f9a5a; --good-bg: #dff4e8; --warn: #d2691e; --warn-bg: #fdebdc; --bad: #d33a3a; --bad-bg: #fde4e4;
+  --font-en: "Andika", system-ui, sans-serif; --font-ja: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #171a26; --paper: #222638; --ink: #eef0f8; --muted: #a3a8c0; --line: #363b52; --accent: #9fb2ff; --accent-bg: #28304d;
+  --pink: #ff8ea1; --pink-bg: #3d2530; --good: #5fd497; --good-bg: #1d3a2b; --warn: #f0a060; --warn-bg: #3d2d1d; --bad: #ff7b7b; --bad-bg: #432325; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #171a26; --paper: #222638; --ink: #eef0f8; --muted: #a3a8c0; --line: #363b52; --accent: #9fb2ff; --accent-bg: #28304d;
+  --pink: #ff8ea1; --pink-bg: #3d2530; --good: #5fd497; --good-bg: #1d3a2b; --warn: #f0a060; --warn-bg: #3d2d1d; --bad: #ff7b7b; --bad-bg: #432325; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ja); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 40px; }
+.app { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.top h1 { font-size: 22px; margin: 0; font-weight: 900; }
+.top h1 small { display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
+.tag { background: var(--accent); color: var(--paper); font-weight: 900; padding: 4px 12px; border-radius: 8px; font-size: 13px; }
+.panel { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.label { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { border: 2px solid var(--line); background: var(--paper); border-radius: 12px; padding: 9px 14px; font-weight: 700; font-size: 15px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.btn[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.field input { font-size: 16px; font-weight: 500; color: var(--ink); background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; min-width: 0; }
+.note { margin: 0; font-size: 13px; color: var(--muted); }
+.warn { background: var(--bad-bg); color: var(--bad); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.stat { background: var(--bg); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.stat strong { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat strong i { font-style: normal; font-size: 14px; color: var(--muted); }
+.stat span { font-size: 12px; color: var(--muted); font-weight: 700; }
+.stat em { font-style: normal; font-size: 12px; font-weight: 700; }
+.stat em.up { color: var(--good); } .stat em.down { color: var(--bad); }
+/* calendar heatmap: 1列=1週、7行=日〜土 */
+.cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+.cal i { width: 14px; height: 14px; border-radius: 3px; background: var(--line); display: block; flex: none; }
+.cal i[data-l="1"] { background: color-mix(in srgb, var(--good) 35%, var(--paper)); }
+.cal i[data-l="2"] { background: color-mix(in srgb, var(--good) 65%, var(--paper)); }
+.cal i[data-l="3"] { background: var(--good); }
+.cal i.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.legend { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; background: var(--line); }
+/* bar chart: 日別の回数(高さ)と正答率(色) */
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; align-items: end; height: 120px; border-bottom: 2px solid var(--line); padding-bottom: 2px; }
+.bars div { position: relative; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+.bars div.e { background: transparent; }
+.bars div b { position: absolute; left: 50%; transform: translateX(-50%); top: -18px; font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.xlab { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; font-size: 10px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.table { display: flex; flex-direction: column; border: 2px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--paper); }
+.tr { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); }
+.tr:first-child { border-top: none; }
+.tr .when { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.3; font-weight: 700; }
+.tr .what { min-width: 0; font-size: 15px; line-height: 1.35; }
+.tr .what small { display: block; color: var(--muted); font-size: 12px; }
+.who { display: inline-block; background: var(--pink-bg); color: var(--pink); font-size: 12px; font-weight: 900; padding: 0 8px; border-radius: 99px; margin-right: 4px; }
+.score { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.score span { font-size: 13px; color: var(--muted); font-weight: 700; }
+.score.good { color: var(--good); } .score.gold { color: var(--pink); } .score.low { color: var(--bad); }
+.weak { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.weak div { background: var(--bg); border-radius: 12px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.weak .en { font-family: var(--font-en); font-weight: 700; font-size: 16px; }
+.weak small { color: var(--muted); font-size: 12px; display: block; }
+.weak b { background: var(--bad-bg); color: var(--bad); border-radius: 99px; padding: 0 8px; font-size: 13px; flex: none; }
+.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.weeks div { background: var(--bg); border-radius: 12px; padding: 10px; }
+.weeks strong { display: block; font-size: 13px; }
+.meter { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
+.meter i { display: block; height: 100%; background: var(--good); }
+.weeks small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.steps { margin: 0; padding-left: 1.4em; font-size: 14px; line-height: 1.7; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const WORDS = [
+  {n:388,s:1,w:"life",p:"n",m:"<ruby>生命<rt>せいめい</rt></ruby>、<ruby>命<rt>いのち</rt></ruby>",pl:"lives",ex:"The doctor saved many lives.",hl:"lives",ja:"その医者はたくさんの命を救いました。"},
+  {n:389,s:1,w:"death",p:"n",m:"<ruby>死<rt>し</rt></ruby>",ex:"The novelist became famous after his death.",hl:"death",ja:"その小説家は死後、有名になりました。"},
+  {n:390,s:1,w:"safety",p:"n",m:"<ruby>安全<rt>あんぜん</rt></ruby>",ex:"Please put on a seat belt for your safety.",hl:"safety",ja:"安全のためにシートベルトをしてください。"},
+  {n:391,s:1,w:"pain",p:"n",m:"<ruby>痛<rt>いた</rt></ruby>み",ex:"I have a pain in my lower back.",hl:"pain",ja:"わたしは腰に痛みがあります。"},
+  {n:392,s:1,w:"condition",p:"n",m:"<ruby>状態<rt>じょうたい</rt></ruby>、<ruby>体調<rt>たいちょう</rt></ruby>",ex:"My grandmother is in better condition today.",hl:"condition",ja:"わたしの祖母は、今日は体調がよいです。"},
+  {n:393,s:0,w:"oxygen",p:"n",m:"<ruby>酸素<rt>さんそ</rt></ruby>",ex:"Fire needs oxygen to burn.",hl:"oxygen",ja:"火は燃えるために酸素が必要です。"},
+  {n:394,s:0,w:"species",p:"n",m:"<ruby>種<rt>しゅ</rt></ruby>",ex:"A new species of fish was discovered in this lake.",hl:"species",ja:"この湖で、新種の魚が見つかりました。"},
+  {n:395,s:0,w:"dinosaur",p:"n",m:"<ruby>恐竜<rt>きょうりゅう</rt></ruby>",ex:"The program about dinosaurs was interesting.",hl:"dinosaurs",ja:"恐竜に関するその番組はおもしろかったです。"},
+  {n:396,s:1,w:"fail",p:"v",m:"（<ruby>試験<rt>しけん</rt></ruby>）に<ruby>落<rt>お</rt></ruby>ちる",ex:"Dan failed the French exam.",hl:"failed",ja:"ダンはフランス語の試験に落ちました。"},
+  {n:397,s:1,w:"wish",p:"v",m:"（～を）<ruby>望<rt>のぞ</rt></ruby>む",ex:"We all wish for world peace.",hl:"wish",ja:"わたしたちはみんな、世界平和を望んでいます。"},
+  {n:398,s:1,w:"wrap",p:"v",m:"～を<ruby>包<rt>つつ</rt></ruby>む",past:"wrapped",ex:"I wrapped the present with colorful paper.",hl:"wrapped",ja:"わたしはプレゼントを色あざやかな紙で包みました。"},
+  {n:399,s:0,w:"oversleep",p:"v",m:"<ruby>寝過<rt>ねす</rt></ruby>ごす",past:"overslept",ex:"You were late today. Did you oversleep?",hl:"oversleep",ja:"今日はちこくしましたね。寝過ごしたのですか。"},
+  {n:400,s:1,w:"enough",p:"a",m:"<ruby>十分<rt>じゅうぶん</rt></ruby>な",ex:"We have enough eggs for three omelets.",hl:"enough",ja:"オムレツを3つ作るのに十分な卵があります。"},
+  {n:401,s:0,w:"various",p:"a",m:"さまざまな",ex:"You can see various types of birds on the island.",hl:"various",ja:"その島では、さまざまな種類の鳥を見ることができます。"},
+  {n:402,s:1,w:"each",p:"a",m:"それぞれの",ex:"Each country has its own history.",hl:"Each",ja:"それぞれの国には独自の歴史があります。"},
+  {n:403,s:1,w:"leave ～ at home",p:"p",m:"～を<ruby>家<rt>いえ</rt></ruby>に<ruby>置<rt>お</rt></ruby>き<ruby>忘<rt>わす</rt></ruby>れる",past:"left",ex:"Tom left his math textbook at home.",hl:"left",ja:"トムは算数の教科書を家に忘れてきました。"},
+  {n:404,s:1,w:"keep one's promise",p:"p",m:"<ruby>約束<rt>やくそく</rt></ruby>を<ruby>守<rt>まも</rt></ruby>る",past:"kept",ex:"Elena always keeps her promises.",hl:"keeps her promises",ja:"エレナはいつも約束を守ります。"},
+  {n:405,s:0,w:"make (a) noise",p:"p",m:"<ruby>音<rt>おと</rt></ruby>を<ruby>立<rt>た</rt></ruby>てる、さわぐ",past:"made",ex:"Don't make a noise in the hallway.",hl:"make a noise",ja:"ろうかではさわがないでください。"},
+  {n:406,s:1,w:"along with ～",p:"p",m:"～といっしょに",ex:"I sent him a letter along with some photos.",hl:"along with",ja:"ぼくはかれに写真といっしょに手紙を送りました。"},
+  {n:407,s:0,w:"every other day",p:"p",m:"1<ruby>日<rt>にち</rt></ruby>おきに",ex:"Lydia waters the plants every other day.",hl:"every other day",ja:"リディアは1日おきに植物に水をやります。"},
+  {n:408,s:1,w:"tradition",p:"n",m:"<ruby>伝統<rt>でんとう</rt></ruby>",ex:"Eating osechi at New Year's is a Japanese tradition.",hl:"tradition",ja:"正月におせちを食べるのは日本の伝統です。"},
+  {n:409,s:1,w:"culture",p:"n",m:"<ruby>文化<rt>ぶんか</rt></ruby>",ex:"My sister studies French culture and history at college.",hl:"culture",ja:"わたしの姉は大学でフランスの文化と歴史を勉強しています。"},
+  {n:410,s:1,w:"language",p:"n",m:"<ruby>言語<rt>げんご</rt></ruby>",ex:"Sarah speaks four languages.",hl:"languages",ja:"サラは4か国語を話します。"},
+  {n:411,s:1,w:"storm",p:"n",m:"あらし",ex:"There was a storm last night.",hl:"storm",ja:"昨夜はあらしでした。"},
+  {n:412,s:0,w:"climate",p:"n",m:"<ruby>気候<rt>きこう</rt></ruby>",ex:"What's the climate like in your country?",hl:"climate",ja:"あなたの国の気候はどのような感じですか。"},
+  {n:413,s:0,w:"sunlight",p:"n",m:"<ruby>日光<rt>にっこう</rt></ruby>",ex:"Meg likes to take a walk in the morning sunlight.",hl:"sunlight",ja:"メグは朝日の中を散歩するのが好きです。"},
+  {n:414,s:1,w:"invite",p:"v",m:"～を<ruby>招待<rt>しょうたい</rt></ruby>する",ex:"I invited Anna to my birthday party.",hl:"invited",ja:"わたしはアンナを誕生日パーティーに招待しました。"},
+  {n:415,s:1,w:"fight",p:"v",m:"（～と）<ruby>戦<rt>たたか</rt></ruby>う",past:"fought",ex:"Why did the two countries fight for so long?",hl:"fight",ja:"なぜその2つの国は、そんなに長い間戦ったのですか。"},
+  {n:416,s:1,w:"destroy",p:"v",m:"～を<ruby>破<rt>は</rt></ruby>かいする",ex:"The hurricane destroyed the garden.",hl:"destroyed",ja:"ハリケーンがその庭園を破かいしました。"},
+  {n:417,s:0,w:"apologize",p:"v",m:"<ruby>謝<rt>あやま</rt></ruby>る",ex:"I apologized for my mistake.",hl:"apologized",ja:"わたしは自分のまちがいを謝りました。"},
+  {n:418,s:1,w:"convenient",p:"a",m:"<ruby>便利<rt>べんり</rt></ruby>な",ex:"Online shopping is really convenient.",hl:"convenient",ja:"オンラインショッピングは本当に便利です。"},
+  {n:419,s:1,w:"excellent",p:"a",m:"（<ruby>非常<rt>ひじょう</rt></ruby>に）<ruby>優<rt>すぐ</rt></ruby>れた",ex:"Meg is an excellent student.",hl:"excellent",ja:"メグは優れた生徒です。"},
+  {n:420,s:0,w:"tasty",p:"a",m:"おいしい",ex:"This chicken soup is very tasty.",hl:"tasty",ja:"このチキンスープはとてもおいしいです。"},
+  {n:421,s:1,w:"easily",p:"d",m:"<ruby>簡単<rt>かんたん</rt></ruby>に",ex:"Just turn right. You can find the bank easily.",hl:"easily",ja:"右に曲がるだけです。簡単にその銀行を見つけることができますよ。"},
+  {n:422,s:0,w:"downstairs",p:"d",m:"<ruby>下<rt>した</rt></ruby>の<ruby>階<rt>かい</rt></ruby>へ",ex:"I changed my clothes and went downstairs.",hl:"downstairs",ja:"ぼくは着がえてから下の階へ降りて行きました。"},
+  {n:423,s:1,w:"write down ～",p:"p",m:"～を<ruby>書<rt>か</rt></ruby>きとめる",past:"wrote",ex:"Let me write down your phone number.",hl:"write down",ja:"あなたの電話番号を書きとめさせてください。"},
+  {n:424,s:1,w:"care about ～",p:"p",m:"～を<ruby>気<rt>き</rt></ruby>にする",ex:"He doesn't care about his clothes.",hl:"care about",ja:"かれは服に気をつかいません。"},
+  {n:425,s:0,w:"have a chance to do",p:"p",m:"～する<ruby>機会<rt>きかい</rt></ruby>がある",past:"had",ex:"I had a chance to visit Seattle last year.",hl:"had a chance to visit",ja:"わたしは昨年、シアトルを訪れる機会がありました。"},
+  {n:426,s:1,w:"plenty of ～",p:"p",m:"たくさんの～",ex:"There is plenty of food in the refrigerator.",hl:"plenty of",ja:"冷蔵庫にはたくさんの食べ物があります。"},
+  {n:427,s:1,w:"in spite of ～",p:"p",m:"～にもかかわらず",ex:"We played soccer in spite of the rain.",hl:"in spite of",ja:"雨にもかかわらず、わたしたちはサッカーをしました。"},
+  {n:428,s:0,w:"crater",p:"n",m:"（<ruby>月面<rt>げつめん</rt></ruby>などの）クレーター",ex:"You can see craters on the moon with this telescope.",hl:"craters",ja:"この望遠鏡を使って、月のクレーターを見ることができます。"},
+  {n:429,s:0,w:"gravity",p:"n",m:"<ruby>重力<rt>じゅうりょく</rt></ruby>",ex:"Is there gravity in space?",hl:"gravity",ja:"宇宙空間に重力はありますか。"},
+  {n:430,s:0,w:"pull",p:"n",m:"<ruby>引<rt>ひ</rt></ruby>く<ruby>力<rt>ちから</rt></ruby>、<ruby>引力<rt>いんりょく</rt></ruby>",ex:"Give the door a hard pull.",hl:"pull",ja:"そのドアを強く引きなさい。"},
+  {n:431,s:0,w:"tide",p:"n",m:"<ruby>潮<rt>しお</rt></ruby>（の<ruby>満<rt>み</rt></ruby>ち<ruby>引<rt>ひ</rt></ruby>き）",ex:"When does the tide go out?",hl:"tide",ja:"いつ潮が引きますか。"},
+  {n:432,s:0,w:"sea level",p:"n",m:"<ruby>海面<rt>かいめん</rt></ruby>",ex:"The sea level will go up over the next twenty years.",hl:"sea level",ja:"今後20年で海面が上昇するでしょう。"},
+  {n:433,s:0,w:"degree",p:"n",m:"（<ruby>温度<rt>おんど</rt></ruby>・<ruby>角度<rt>かくど</rt></ruby>などの）<ruby>度<rt>ど</rt></ruby>",ex:"Today's temperature will reach 36 degrees Celsius.",hl:"degrees",ja:"今日の気温はセ氏36度まで達するでしょう。"},
+  {n:434,s:0,w:"one-fourth",p:"n",m:"4<ruby>分<rt>ぶん</rt></ruby>の1",ex:"Leave one-fourth of the pie for me.",hl:"one-fourth",ja:"わたしのために、パイの4分の1を残しておいてね。"},
+  {n:435,s:0,w:"image",p:"n",m:"（<ruby>画<rt>が</rt></ruby>）<ruby>像<rt>ぞう</rt></ruby>",ex:"I downloaded some images from the Internet.",hl:"images",ja:"わたしはインターネットの画像をダウンロードしました。"},
+  {n:436,s:0,w:"bullet train",p:"n",m:"<ruby>新幹線<rt>しんかんせん</rt></ruby>",ex:"This bullet train runs between Tokyo and Fukuoka.",hl:"bullet train",ja:"この新幹線は東京と福岡の間を走っています。"},
+  {n:437,s:0,w:"cause",p:"v",m:"～を<ruby>引<rt>ひ</rt></ruby>き<ruby>起<rt>お</rt></ruby>こす、～の<ruby>原因<rt>げんいん</rt></ruby>となる",ex:"Bad weather caused the accident.",hl:"caused",ja:"悪天候がその事故を引き起こしました。"},
+  {n:438,s:0,w:"pound",p:"v",m:"（～を）<ruby>何度<rt>なんど</rt></ruby>も<ruby>強<rt>つよ</rt></ruby>く<ruby>打<rt>う</rt></ruby>つ",ex:"He pounded on the door.",hl:"pounded",ja:"かれはドアを強くたたきました。"},
+  {n:439,s:0,w:"shine",p:"v",m:"かがやく、<ruby>光<rt>ひか</rt></ruby>る",past:"shined / shone",ex:"The lake is shining in the sunlight.",hl:"shining",ja:"その湖は太陽の光を浴びてかがやいています。"},
+  {n:440,s:0,w:"southern",p:"a",m:"<ruby>南<rt>みなみ</rt></ruby>の",ex:"The hotel is in the southern part of the city.",hl:"southern",ja:"そのホテルは街の南部にあります。"},
+  {n:441,s:0,w:"throughout",p:"r",m:"～の<ruby>間<rt>あいだ</rt></ruby>じゅう",ex:"I read my book throughout the day.",hl:"throughout",ja:"わたしは一日中、本を読みました。"},
+  {n:442,s:0,w:"take ～ to do",p:"p",m:"…するのに（<ruby>時間<rt>じかん</rt></ruby>）がかかる",past:"took",ex:"This plant takes a long time to grow.",hl:"takes a long time to grow",ja:"この植物は育てるのに長い時間がかかります。"},
+  {n:443,s:1,w:"speech",p:"n",m:"<ruby>演説<rt>えんぜつ</rt></ruby>、スピーチ",ex:"I gave a speech in English.",hl:"speech",ja:"わたしは英語でスピーチをしました。"},
+  {n:444,s:1,w:"article",p:"n",m:"<ruby>記事<rt>きじ</rt></ruby>",ex:"I read an article on Japanese history.",hl:"article",ja:"わたしは日本の歴史についての記事を読みました。"},
+  {n:445,s:1,w:"step",p:"n",m:"<ruby>一歩<rt>いっぽ</rt></ruby>",ex:"Take one step backward.",hl:"step",ja:"一歩、後ろに下がってください。"},
+  {n:446,s:1,w:"trouble",p:"n",m:"<ruby>困難<rt>こんなん</rt></ruby>、<ruby>苦労<rt>くろう</rt></ruby>",ex:"I had no trouble during the trip.",hl:"trouble",ja:"その旅行中に、困ったことは何もありませんでした。"},
+  {n:447,s:0,w:"gesture",p:"n",m:"<ruby>身<rt>み</rt></ruby>ぶり、ジェスチャー",ex:"When John speaks, he uses many gestures.",hl:"gestures",ja:"話すときにジョンはジェスチャーをたくさん使います。"},
+  {n:448,s:0,w:"discussion",p:"n",m:"<ruby>話<rt>はな</rt></ruby>し<ruby>合<rt>あ</rt></ruby>い",ex:"We had a discussion about global warming.",hl:"discussion",ja:"わたしたちは地球温暖化について話し合いをしました。"},
+  {n:449,s:0,w:"habit",p:"n",m:"（<ruby>個人<rt>こじん</rt></ruby>の）<ruby>習慣<rt>しゅうかん</rt></ruby>",ex:"Reading every day is a good habit.",hl:"habit",ja:"毎日読書をするのはよい習慣です。"},
+  {n:450,s:0,w:"variety",p:"n",m:"いろいろ",ex:"My uncle grows a wide variety of crops.",hl:"variety",ja:"わたしのおじはいろいろな種類の作物を育てています。"},
+  {n:451,s:1,w:"check",p:"v",m:"（～を）<ruby>確<rt>たし</rt></ruby>かめる",ex:"I checked the map of the park.",hl:"checked",ja:"ぼくはその公園の地図を確認しました。"},
+  {n:452,s:1,w:"hurt",p:"v",m:"<ruby>痛<rt>いた</rt></ruby>む",past:"hurt",ex:"When I walk, my ankle hurts.",hl:"hurts",ja:"歩くと、足首が痛みます。"},
+  {n:453,s:1,w:"support",p:"v",m:"～を<ruby>支援<rt>しえん</rt></ruby>する",ex:"My brother always supports me in everything.",hl:"supports",ja:"すべてにおいて、兄はいつもわたしを支援してくれます。"},
+  {n:454,s:1,w:"paint",p:"v",m:"（～に）ペンキをぬる",ex:"I painted the wall this afternoon.",hl:"painted",ja:"わたしは今日の午後、かべにペンキをぬりました。"},
+  {n:455,s:0,w:"forgive",p:"v",m:"（～を）<ruby>許<rt>ゆる</rt></ruby>す",past:"forgave",ex:"My father forgave me for breaking the vase.",hl:"forgave",ja:"父は、ぼくが花びんを割ったのを許してくれました。"},
+  {n:456,s:0,w:"global",p:"a",m:"<ruby>世界的<rt>せかいてき</rt></ruby>な、<ruby>地球上<rt>ちきゅうじょう</rt></ruby>の",ex:"We need a global view for the 21st century.",hl:"global",ja:"わたしたちは21世紀のための世界的視野を持たなくてはなりません。"},
+  {n:457,s:0,w:"unfortunately",p:"d",m:"<ruby>不運<rt>ふうん</rt></ruby>にも、<ruby>残念<rt>ざんねん</rt></ruby>ながら",ex:"Unfortunately, the restaurant was closed.",hl:"Unfortunately",ja:"残念ながら、そのレストランは閉まっていました。"},
+  {n:458,s:1,w:"be in a hurry",p:"p",m:"<ruby>急<rt>いそ</rt></ruby>いでいる",past:"was / were",ex:"I'm in a hurry now. I'll call you later.",hl:"'m in a hurry",ja:"ぼくは今、急いでいるんだ。あとで君に電話するよ。"},
+  {n:459,s:1,w:"break down",p:"p",m:"<ruby>故障<rt>こしょう</rt></ruby>する",past:"broke",ex:"My father's car broke down this morning.",hl:"broke down",ja:"今朝、父の車が故障しました。"},
+  {n:460,s:1,w:"happen to do",p:"p",m:"たまたま～する",ex:"I happened to meet Anna at a shop.",hl:"happened to meet",ja:"わたしは店でたまたまアンナに会いました。"},
+  {n:461,s:1,w:"take a rest",p:"p",m:"<ruby>休<rt>きゅう</rt></ruby>けいする",past:"took",ex:"Why don't we take a rest?",hl:"take a rest",ja:"休けいしませんか。"},
+  {n:462,s:0,w:"as ～ as one can",p:"p",m:"（<ruby>人<rt>ひと</rt></ruby>）ができるだけ～",ex:"I'll come back as soon as I can.",hl:"as soon as I can",ja:"できるだけ早く、帰ってくるね。"},
+  {n:463,s:1,w:"hole",p:"n",m:"<ruby>穴<rt>あな</rt></ruby>",ex:"There is a hole in my sock.",hl:"hole",ja:"わたしのくつ下に穴があいています。"},
+  {n:464,s:1,w:"neighbor",p:"n",m:"<ruby>近所<rt>きんじょ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>",ex:"We invited our neighbors to a barbecue.",hl:"neighbors",ja:"わたしたちは近所の人たちをバーベキューに招待しました。"},
+  {n:465,s:1,w:"capital",p:"n",m:"<ruby>首都<rt>しゅと</rt></ruby>",ex:"Tokyo is the capital of Japan.",hl:"capital",ja:"東京は日本の首都です。"},
+  {n:466,s:1,w:"state",p:"n",m:"（アメリカなどの）<ruby>州<rt>しゅう</rt></ruby>",ex:"I live in the state of California.",hl:"state",ja:"わたしはカリフォルニア州に住んでいます。"},
+  {n:467,s:0,w:"continent",p:"n",m:"<ruby>大陸<rt>たいりく</rt></ruby>",ex:"Kenya is on the African continent.",hl:"continent",ja:"ケニアはアフリカ大陸にあります。"},
+  {n:468,s:0,w:"harbor",p:"n",m:"<ruby>港<rt>みなと</rt></ruby>",ex:"I saw a lot of ships in the harbor.",hl:"harbor",ja:"わたしは港でたくさんの船を見ました。"},
+  {n:469,s:0,w:"population",p:"n",m:"<ruby>人口<rt>じんこう</rt></ruby>",ex:"China has a large population.",hl:"population",ja:"中国は人口が多いです。"},
+  {n:470,s:0,w:"battle",p:"n",m:"<ruby>戦<rt>たたか</rt></ruby>い、<ruby>戦<rt>せん</rt></ruby>とう",ex:"There was a battle in Sekigahara in 1600.",hl:"battle",ja:"1600年に、関ヶ原で戦いがありました。"},
+  {n:471,s:0,w:"engine",p:"n",m:"エンジン",ex:"The engine suddenly stopped.",hl:"engine",ja:"エンジンが突然止まりました。"},
+  {n:472,s:1,w:"thank",p:"v",m:"～に<ruby>感謝<rt>かんしゃ</rt></ruby>する、<ruby>礼<rt>れい</rt></ruby>を<ruby>言<rt>い</rt></ruby>う",ex:"I thanked my uncle for the present.",hl:"thanked",ja:"ぼくはおじにプレゼントのお礼を言いました。"},
+  {n:473,s:1,w:"fix",p:"v",m:"～を<ruby>修理<rt>しゅうり</rt></ruby>する",ex:"My father fixed the fence.",hl:"fixed",ja:"わたしの父は柵を修理しました。"},
+  {n:474,s:1,w:"attack",p:"v",m:"（～を）こうげきする",ex:"The dog attacked the thief.",hl:"attacked",ja:"そのイヌは泥棒をこうげきしました。"},
+  {n:475,s:1,w:"worry",p:"v",m:"～を<ruby>心配<rt>しんぱい</rt></ruby>させる、<ruby>心配<rt>しんぱい</rt></ruby>する",past:"worried",ex:"Don't worry. Everything will be fine.",hl:"worry",ja:"心配しないで。すべてうまくいくよ。"},
+  {n:476,s:1,w:"normal",p:"a",m:"ふつうの",ex:"In Japan, 30 degrees Celsius is normal in summer.",hl:"normal",ja:"日本では、夏にセ氏30度はふつうです。"},
+  {n:477,s:0,w:"perfect",p:"a",m:"<ruby>完<rt>かん</rt></ruby>ぺきな、<ruby>完全<rt>かんぜん</rt></ruby>な",ex:"Your English is perfect.",hl:"perfect",ja:"あなたの英語は完ぺきです。"},
+  {n:478,s:1,w:"be satisfied with ～",p:"p",m:"～に<ruby>満足<rt>まんぞく</rt></ruby>している",past:"was / were",ex:"I'm satisfied with my new bicycle.",hl:"'m satisfied with",ja:"わたしは新しい自転車に満足しています。"},
+  {n:479,s:1,w:"be pleased to do",p:"p",m:"～してうれしい",past:"was / were",ex:"I'm pleased to meet you.",hl:"'m pleased to meet",ja:"あなたにお会いできてうれしいです。"},
+  {n:480,s:1,w:"put out ～",p:"p",m:"（<ruby>明<rt>あ</rt></ruby>かり、<ruby>火<rt>ひ</rt></ruby>）を<ruby>消<rt>け</rt></ruby>す",past:"put",ex:"Firefighters put out the fire in 30 minutes.",hl:"put out",ja:"消防士たちは、30分でその火事を消し止めました。"},
+  {n:481,s:0,w:"cut down ～",p:"p",m:"～を<ruby>切<rt>き</rt></ruby>りたおす",past:"cut",ex:"He cut down a tree in his backyard.",hl:"cut down",ja:"かれは裏庭の木を切りたおしました。"},
+  {n:482,s:0,w:"fill up with ～",p:"p",m:"～でいっぱいになる",ex:"Her eyes filled up with tears.",hl:"filled up with",ja:"かの女の目は、なみだでいっぱいになりました。"}
+];
+const WEEKS = { "21": "WEEK 21", "22": "WEEK 22", "23": "WEEK 23", "24": "WEEK 24", "25": "WEEK 25", "all": "ぜんぶ" };
+const byN = Object.fromEntries(WORDS.map(w => [w.n, w]));
+const KEY = "tango-parent-v1";
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+const cfg = Object.assign({ url: "", child: "", range: 30 }, load());
+const $app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const urlOk = u => /^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(u || "");
+const z = n => String(n).padStart(2, "0");
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+const fmtDT = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]})<br>${z(d.getHours())}:${z(d.getMinutes())}`; };
+const mmss = s => s ? `${Math.floor(s / 60)}分${s % 60}秒` : "";
+let data = null, err = "";
+
+async function fetchData() {
+  const res = await fetch(cfg.url + "?limit=1000&_=" + Date.now());
+  const j = await res.json();
+  if (!j || !j.ok) throw new Error((j && j.error) || "読み込みに失敗");
+  data = j.items.map(x => Object.assign({}, x, { miss: Array.isArray(x.miss) ? x.miss : [] })).sort((a, b) => b.t - a.t);
+}
+
+function setup(msg) {
+  $app.innerHTML = `
+    <div class="top"><h1>たんごクイズ<small>保護者ページ</small></h1><span class="tag">設定</span></div>
+    <div class="panel">
+      <p class="note">お子さんのアプリと同じ「共有先の URL」を入れると、学習のきろくを集計して表示します。</p>
+      <label class="field"><span>共有先の URL(ウェブアプリの URL)</span><input type="url" id="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(cfg.url)}"></label>
+      <div class="row"><button type="button" class="btn primary" id="go">接続して表示</button></div>
+      ${msg ? `<div class="warn">${esc(msg)}</div>` : ""}
+    </div>
+    <div class="panel">
+      <div class="label">URL の作り方(1回だけ・約5分)</div>
+      <ol class="steps">
+        <li>sheets.new で新しいスプレッドシートを作る</li>
+        <li>「拡張機能」→「Apps Script」→ Code.gs を貼り付けて保存</li>
+        <li>「デプロイ」→「新しいデプロイ」→ ウェブアプリ(実行: 自分 / アクセス: 全員)</li>
+        <li>表示されたウェブアプリの URL を、お子さんのアプリの「家族で共有の設定」とこのページに貼る</li>
+      </ol>
+      <p class="note">Code.gs と手順書: github.com/1stadvisora-boop/tango-quiz の apps-script フォルダ</p>
+    </div>`;
+  $app.querySelector("#go").onclick = async () => {
+    cfg.url = $app.querySelector("#url").value.trim(); save();
+    if (!urlOk(cfg.url)) { setup("URL の形が違います。https://script.google.com/macros/s/…/exec の形で貼り付けてください"); return; }
+    $app.querySelector("#go").textContent = "読み込み中…";
+    try { await fetchData(); render(); } catch (e) { setup("接続できませんでした: " + (e.message || e) + "。デプロイの「アクセスできるユーザー」が「全員」になっているか確認してください"); }
+  };
+}
+
+function render() {
+  const names = [...new Set(data.map(x => x.name || "(なまえなし)"))];
+  if (names.length === 1) cfg.child = names[0];
+  const child = cfg.child && names.includes(cfg.child) ? cfg.child : "";
+  const all = child ? data.filter(x => (x.name || "(なまえなし)") === child) : data;
+  const now = Date.now(), DAY = 86400000;
+  const since = now - cfg.range * DAY;
+  const h = all.filter(x => x.t >= since);
+  const prev = all.filter(x => x.t >= since - cfg.range * DAY && x.t < since);
+  const sum = arr => ({ runs: arr.length, q: arr.reduce((a, x) => a + x.n, 0), r: arr.reduce((a, x) => a + x.r, 0), sec: arr.reduce((a, x) => a + (x.s || 0), 0), days: new Set(arr.map(x => dayKey(x.t))).size });
+  const S = sum(h), P = sum(prev);
+  const rate = S.q ? Math.round(S.r / S.q * 100) : 0, prate = P.q ? Math.round(P.r / P.q * 100) : null;
+  let streak = 0; { const d = new Date(); const set = new Set(all.map(x => dayKey(x.t))); for (;;) { if (set.has(dayKey(d.getTime()))) { streak++; d.setDate(d.getDate() - 1); } else break; } }
+  const diff = (a, b, unit) => b == null ? "" : a - b === 0 ? `<em>前の${cfg.range}日と同じ</em>` : `<em class="${a > b ? "up" : "down"}">${a > b ? "▲" : "▼"} ${Math.abs(a - b)}${unit}(前の${cfg.range}日比)</em>`;
+
+  // calendar: last 12 weeks ending this week
+  const perDay = {}; all.forEach(x => { const k = dayKey(x.t); perDay[k] = (perDay[k] || 0) + 1; });
+  const end = new Date(); end.setHours(0, 0, 0, 0); const start = new Date(end); start.setDate(end.getDate() - end.getDay() - 7 * 11);
+  const cal = []; for (let d = new Date(start); d <= end || d.getDay() !== 0; d.setDate(d.getDate() + 1)) { const k = dayKey(d.getTime()); const c = perDay[k] || 0; const future = d > end; cal.push(`<i data-l="${future ? 0 : c >= 3 ? 3 : c}" class="${k === dayKey(now) ? "today" : ""}" title="${k}: ${c}回" style="${future ? "visibility:hidden" : ""}"></i>`); if (d > end && d.getDay() === 6) break; }
+
+  // daily bars for the range (max 30 days shown)
+  const nDays = Math.min(cfg.range, 30); const bars = [], labs = []; let maxRuns = 1;
+  const dayRows = []; for (let i = nDays - 1; i >= 0; i--) { const d = new Date(end); d.setDate(end.getDate() - i); const k = dayKey(d.getTime()); const rows = h.filter(x => dayKey(x.t) === k); dayRows.push({ d, k, rows }); maxRuns = Math.max(maxRuns, rows.length); }
+  dayRows.forEach(({ d, k, rows }, i) => { const n = rows.length; const q = rows.reduce((a, x) => a + x.n, 0), r = rows.reduce((a, x) => a + x.r, 0); const pct = q ? r / q : 0;
+    const color = !n ? "" : pct >= .8 ? "var(--good)" : pct >= .5 ? "var(--warn)" : "var(--bad)";
+    bars.push(`<div class="${n ? "" : "e"}" style="height:${n / maxRuns * 100}%;${color ? "background:" + color : ""}" title="${k}: ${n}回 ${q ? Math.round(pct * 100) + "%" : ""}">${n ? `<b>${n}</b>` : ""}</div>`);
+    labs.push(nDays <= 14 || i % Math.ceil(nDays / 10) === 0 ? `<span>${d.getMonth() + 1}/${d.getDate()}</span>` : "<span></span>"); });
+
+  // weak words
+  const missCount = {}; h.forEach(x => x.miss.forEach(n => { missCount[n] = (missCount[n] || 0) + 1; }));
+  const weak = Object.entries(missCount).sort((a, b) => b[1] - a[1]).slice(0, 12);
+
+  // per week
+  const wk = {}; h.forEach(x => { const k = x.w || "?"; wk[k] = wk[k] || { q: 0, r: 0, runs: 0 }; wk[k].q += x.n; wk[k].r += x.r; wk[k].runs++; });
+
+  $app.innerHTML = `
+    <div class="top"><h1>たんごクイズ<small>保護者ページ ・ ${all.length}件の記録</small></h1>
+      <div class="row"><button type="button" class="btn" id="reload">更新</button><button type="button" class="btn" id="cfg">設定</button></div></div>
+    <div class="row">
+      ${names.length > 1 ? `<div class="row" id="childSeg"><button type="button" class="btn" data-c="" aria-pressed="${!child}">全員</button>${names.map(n => `<button type="button" class="btn" data-c="${esc(n)}" aria-pressed="${child === n}">${esc(n)}</button>`).join("")}</div>` : ""}
+      <div class="row" id="rangeSeg">${[7, 30, 90].map(r => `<button type="button" class="btn" data-r="${r}" aria-pressed="${cfg.range === r}">${r}日</button>`).join("")}</div>
+    </div>
+    <div class="panel">
+      <div class="label">この${cfg.range}日間${child ? " ・ " + esc(child) : ""}</div>
+      <div class="stats">
+        <div class="stat"><strong>${S.days}<i>日</i></strong><span>学習した日</span>${diff(S.days, P.days, "日")}</div>
+        <div class="stat"><strong>${S.runs}<i>回</i></strong><span>クイズ回数(${S.q}問)</span>${diff(S.runs, P.runs, "回")}</div>
+        <div class="stat"><strong>${rate}<i>%</i></strong><span>正答率</span>${diff(rate, prate, "pt")}</div>
+        <div class="stat"><strong>${streak}<i>日</i></strong><span>連続学習(今日まで)</span></div>
+        <div class="stat"><strong>${Math.round(S.sec / 60)}<i>分</i></strong><span>学習時間の合計</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="label">学習カレンダー(12週間)</div>
+      <div class="cal">${cal.join("")}</div>
+      <div class="legend">少ない <i></i><i data-l="1" style="background:color-mix(in srgb, var(--good) 35%, var(--paper))"></i><i style="background:color-mix(in srgb, var(--good) 65%, var(--paper))"></i><i style="background:var(--good)"></i> 多い(1日の回数)</div>
+    </div>
+    <div class="panel">
+      <div class="label">日ごとの回数と正答率(緑 80%以上 / 橙 50%以上 / 赤 50%未満)</div>
+      <div class="bars">${bars.join("")}</div><div class="xlab">${labs.join("")}</div>
+    </div>
+    ${weak.length ? `<div class="panel"><div class="label">まちがえやすい単語(この${cfg.range}日間)</div><div class="weak">${weak.map(([n, c]) => { const w = byN[n]; return `<div><span><span class="en">${w ? esc(w.w) : n}</span><small>${w ? w.m.replace(/<rt>.*?<\/rt>/g, "").replace(/<\/?ruby>/g, "") : ""}</small></span><b>${c}回</b></div>`; }).join("")}</div></div>` : ""}
+    ${Object.keys(wk).length ? `<div class="panel"><div class="label">ページごとの正答率</div><div class="weeks">${Object.entries(wk).sort().map(([k, v]) => `<div><strong>${WEEKS[k] || k}</strong><div class="meter"><i style="width:${v.q ? v.r / v.q * 100 : 0}%"></i></div><small>${v.q ? Math.round(v.r / v.q * 100) : 0}% ・ ${v.runs}回</small></div>`).join("")}</div></div>` : ""}
+    <div class="label">最近の記録</div>
+    ${h.length ? `<div class="table">${h.slice(0, 50).map(x => { const p = x.r / x.n; return `<div class="tr"><div class="when">${fmtDT(x.t)}</div>
+      <div class="what">${!child && names.length > 1 ? `<span class="who">${esc(x.name || "(なまえなし)")}</span>` : ""}<b>${WEEKS[x.w] || x.w}</b> ・ ${esc(x.rg)}${x.m === "listen" ? " ・ 聞いて" : ""}<small>${x.n}問 ・ ${mmss(x.s)}${x.miss.length ? " ・ まちがい: " + x.miss.map(n => byN[n] ? byN[n].w : n).join(", ") : ""}</small></div>
+      <div class="score ${p === 1 ? "gold" : p >= .8 ? "good" : p < .5 ? "low" : ""}">${x.r}<span>/${x.n}</span></div></div>`; }).join("")}</div>${h.length > 50 ? `<p class="note">直近50件を表示しています</p>` : ""}` : `<div class="panel"><p class="note">この期間の記録はまだありません</p></div>`}
+    <p class="note">記録はお子さんの端末からスプレッドシートに送られたものです。アプリを閉じる前に送信できなかった分は、次回アプリを開いたときに送られます。</p>`;
+  $app.querySelector("#reload").onclick = async () => { try { await fetchData(); render(); } catch (e) { setup("更新に失敗しました: " + (e.message || e)); } };
+  $app.querySelector("#cfg").onclick = () => setup("");
+  const cs = $app.querySelector("#childSeg"); if (cs) cs.onclick = e => { const b = e.target.closest("button"); if (b) { cfg.child = b.dataset.c; save(); render(); } };
+  $app.querySelector("#rangeSeg").onclick = e => { const b = e.target.closest("button"); if (b) { cfg.range = +b.dataset.r; save(); render(); } };
+  window.scrollTo(0, 0);
+}
+
+(async () => {
+  if (!urlOk(cfg.url)) { setup(""); return; }
+  $app.innerHTML = `<div class="panel"><p class="note">記録を読み込み中…</p></div>`;
+  try { await fetchData(); render(); } catch (e) { setup("接続できませんでした: " + (e.message || e)); }
+})();
+</script>
+</body>
+</html>

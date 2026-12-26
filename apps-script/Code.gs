@@ -2,13 +2,14 @@
 // このスプレッドシートに、スマホのアプリから送られた記録を保存し、別の端末から読み出せるようにします。
 
 const SHEET_NAME = "きろく";
-const HEADER = ["日時", "なまえ", "ページ", "はんい", "モード", "もんすう", "正解", "所要秒", "端末ID", "記録ID"];
+const HEADER = ["日時", "なまえ", "ページ", "はんい", "モード", "もんすう", "正解", "所要秒", "端末ID", "記録ID", "まちがえた語(番号)"];
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) { sh = ss.insertSheet(SHEET_NAME); }
   if (sh.getLastRow() === 0) { sh.appendRow(HEADER); sh.setFrozenRows(1); }
+  else if (sh.getLastColumn() < HEADER.length) { sh.getRange(1, 1, 1, HEADER.length).setValues([HEADER]); }
   return sh;
 }
 
@@ -23,7 +24,7 @@ function doPost(e) {
     let added = 0;
     items.forEach(x => {
       if (!x || !x.id || existing.has(String(x.id))) return;
-      sh.appendRow([new Date(Number(x.t)), x.name || "", x.w || "", x.rg || "", x.m === "listen" ? "聞いて" : "見て", Number(x.n), Number(x.r), Number(x.s || 0), x.dev || "", String(x.id)]);
+      sh.appendRow([new Date(Number(x.t)), x.name || "", x.w || "", x.rg || "", x.m === "listen" ? "聞いて" : "見て", Number(x.n), Number(x.r), Number(x.s || 0), x.dev || "", String(x.id), Array.isArray(x.miss) ? x.miss.join(",") : ""]);
       existing.add(String(x.id)); added++;
     });
     return json_({ ok: true, added });
@@ -39,10 +40,10 @@ function doGet(e) {
   if (n <= 0) return json_({ ok: true, items: [] });
   const limit = Math.min(Number((e && e.parameter && e.parameter.limit) || 300), 1000);
   const start = Math.max(2, n + 2 - limit);
-  const rows = sh.getRange(start, 1, n + 2 - start, 10).getValues();
+  const rows = sh.getRange(start, 1, n + 2 - start, 11).getValues();
   const items = rows.filter(r => r[0]).map(r => ({
     t: new Date(r[0]).getTime(), name: String(r[1]), w: String(r[2]), rg: String(r[3]), m: r[4] === "聞いて" ? "listen" : "read",
-    n: Number(r[5]), r: Number(r[6]), s: Number(r[7]), dev: String(r[8]), id: String(r[9])
+    n: Number(r[5]), r: Number(r[6]), s: Number(r[7]), dev: String(r[8]), id: String(r[9]), miss: String(r[10] || "").split(",").filter(Boolean).map(Number)
   }));
   return json_({ ok: true, items });
 }

@@ -227,7 +227,7 @@ rt { font-size: .5em; color: var(--muted); }
 <div class="app" id="app"></div>
 
 <script>
-const APP_VERSION = "2026-12-26b";
+const APP_VERSION = "2026-12-27";
 const WORDS = [
   {n:388,s:1,w:"life",p:"n",m:"<ruby>生命<rt>せいめい</rt></ruby>、<ruby>命<rt>いのち</rt></ruby>",pl:"lives",ex:"The doctor saved many lives.",hl:"lives",ja:"その医者はたくさんの命を救いました。"},
   {n:389,s:1,w:"death",p:"n",m:"<ruby>死<rt>し</rt></ruby>",ex:"The novelist became famous after his death.",hl:"death",ja:"その小説家は死後、有名になりました。"},
@@ -559,7 +559,7 @@ function result() {
   const n = Q.qs.length, r = Q.right, rate = r / n;
   if (!Q.saved) { // 学習履歴に1回分を記録(日時・週・範囲・モード・点数・所要秒)
     Q.saved = true;
-    const rec = { id: store.dev + "-" + Date.now(), t: Date.now(), w: store.week, rg: Q.label || RANGES[store.range].label, m: store.mode, n, r, s: Math.round((Date.now() - Q.start) / 1000) };
+    const rec = { id: store.dev + "-" + Date.now(), t: Date.now(), w: store.week, rg: Q.label || RANGES[store.range].label, m: store.mode, n, r, s: Math.round((Date.now() - Q.start) / 1000), miss: [...new Set(Q.missed.map(x => x.n))] };
     store.history.push(rec);
     if (store.history.length > 300) store.history = store.history.slice(-300);
     if (store.cloud.url) { store.cloud.pending.push(rec); }
@@ -657,6 +657,7 @@ function cloudSettings() {
         <li>表示された <b>ウェブアプリの URL</b> を上の欄に貼り付ける</li>
       </ol>
       <p class="note">スクリプトと手順書: github.com/1stadvisora-boop/tango-quiz の apps-script フォルダ</p>
+      <p class="note">保護者ページ(集計・カレンダー・苦手単語): <a href="https://1stadvisora-boop.github.io/tango-quiz/parent.html" target="_blank" rel="noopener">1stadvisora-boop.github.io/tango-quiz/parent.html</a></p>
     </div>`;
   $app.querySelector("#back").onclick = home;
   const msg = $app.querySelector("#cloudMsg");
