@@ -193,6 +193,21 @@ rt { font-size: .5em; color: var(--muted); }
 .btns { display: flex; flex-direction: column; gap: 10px; }
 .note { font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
 .warn { background: var(--bad-bg); color: var(--bad); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700; }
+.badge { display: inline-block; margin-left: 8px; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--blue); color: var(--blue-ink); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.stats div { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border-radius: 12px; padding: 10px 4px; }
+.stats strong { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stats strong i { font-style: normal; font-size: 14px; color: var(--muted); }
+.stats span { font-size: 11px; color: var(--muted); font-weight: 700; }
+.hist { display: flex; flex-direction: column; background: var(--paper); border: 2px solid var(--line); border-radius: 18px; overflow: hidden; }
+.hday { background: var(--blue); color: var(--blue-ink); font-weight: 900; font-size: 13px; padding: 6px 14px; letter-spacing: .04em; }
+.hrow { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.htime { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); font-size: 15px; }
+.hinfo { min-width: 0; font-size: 15px; line-height: 1.35; }
+.hinfo small { display: block; color: var(--muted); font-size: 12px; }
+.hscore { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
+.hscore span { font-size: 13px; color: var(--muted); font-weight: 700; }
+.hscore.good { color: var(--good); } .hscore.gold { color: var(--pink-ink); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 50;
   max-width: min(92vw, 480px); background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 14px; font-size: 14px; font-weight: 700; line-height: 1.5; box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 35%, transparent); }
 
@@ -206,7 +221,7 @@ rt { font-size: .5em; color: var(--muted); }
 <div class="app" id="app"></div>
 
 <script>
-const APP_VERSION = "2026-12-22";
+const APP_VERSION = "2026-12-26";
 const WORDS = [
   {n:388,s:1,w:"life",p:"n",m:"<ruby>生命<rt>せいめい</rt></ruby>、<ruby>命<rt>いのち</rt></ruby>",pl:"lives",ex:"The doctor saved many lives.",hl:"lives",ja:"その医者はたくさんの命を救いました。"},
   {n:389,s:1,w:"death",p:"n",m:"<ruby>死<rt>し</rt></ruby>",ex:"The novelist became famous after his death.",hl:"death",ja:"その小説家は死後、有名になりました。"},
@@ -311,7 +326,8 @@ const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const KEY = "unit63-tango-v1";
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
-const store = Object.assign({ marks: {}, week: "22", range: "all", count: 10, mode: "read", auto: true }, load());
+const store = Object.assign({ marks: {}, history: [], week: "22", range: "all", count: 10, mode: "read", auto: true }, load());
+if (!Array.isArray(store.history)) store.history = [];
 // この端末・ブラウザで記録を保存できるかを確認(保存できない環境では画面に表示する)
 const canStore = (() => { try { localStorage.setItem(KEY + ":t", "1"); const ok = localStorage.getItem(KEY + ":t") === "1"; localStorage.removeItem(KEY + ":t"); return ok; } catch (e) { return false; } })();
 const mark = n => store.marks[n] || 0;
@@ -433,6 +449,7 @@ function home() {
     </div>
     <button type="button" class="big-btn" id="startBtn">スタート！</button>
     <button type="button" class="sub-btn" id="listBtn">たんごリストを見る・聞く</button>
+    <button type="button" class="sub-btn" id="histBtn">学習のきろくを見る${store.history.length ? `<span class="badge">${store.history.length}回</span>` : ""}</button>
     <button type="button" class="sub-btn" id="testBtn">${SPK} 音のテスト(Hello!)</button>
     ${canStore ? "" : `<div class="warn">この開き方では □□□ の記録を保存できません(アプリを閉じると消えます)。Chrome で https://1stadvisora-boop.github.io/tango-quiz/ を開くか、Android アプリ版を使ってください。</div>`}
     <p class="note">版 ${APP_VERSION} ・ ${WORDS.length}語 ・ 音声: ${nativeTTS ? "アプリ内蔵(" + (() => { try { return nativeTTS.status(); } catch (e) { return "?"; } })() + ")" : webTTS ? "ブラウザ" : "なし"} ・ 記録: ${canStore ? "保存OK" : "保存できません"}</p>`;
@@ -443,6 +460,7 @@ function home() {
   $app.querySelector("#autoSw").onclick = () => { store.auto = !store.auto; save(); home(); };
   $app.querySelector("#startBtn").onclick = () => startQuiz(RANGES[store.range].pick());
   $app.querySelector("#listBtn").onclick = list;
+  $app.querySelector("#histBtn").onclick = history;
   $app.querySelector("#testBtn").onclick = () => { speakText("Hello! Let's study English words.", 0.9); toast("再生中… 聞こえなければ、音量(メディア)とマナーモードを確認してください"); };
   if (nativeTTS) { let pt; const tb = $app.querySelector("#testBtn");
     tb.addEventListener("touchstart", () => { pt = setTimeout(() => { try { nativeTTS.restart(); } catch (e) {} toast("読み上げエンジンを再起動しました。もう一度「音のテスト」を押してください"); setTimeout(home, 1500); }, 800); }, { passive: true });
@@ -451,12 +469,12 @@ function home() {
 
 /* ---------- QUIZ ---------- */
 let Q = null;
-function startQuiz(pool) {
+function startQuiz(pool, label) {
   let qs = shuffle(pool);
   while (qs.length < store.count && pool.length) qs = qs.concat(shuffle(pool));
   qs = qs.slice(0, Math.min(store.count, Math.max(pool.length, store.count)));
   if (pool.length < store.count) qs = qs.slice(0, pool.length); // 少ない範囲は重複させない
-  Q = { qs, i: 0, right: 0, missed: [] };
+  Q = { qs, i: 0, right: 0, missed: [], start: Date.now(), label };
   ask();
 }
 function makeChoices(w) {
@@ -529,6 +547,12 @@ function answer(w, ch, pick) {
 /* ---------- RESULT ---------- */
 function result() {
   const n = Q.qs.length, r = Q.right, rate = r / n;
+  if (!Q.saved) { // 学習履歴に1回分を記録(日時・週・範囲・モード・点数・所要秒)
+    Q.saved = true;
+    store.history.push({ t: Date.now(), w: store.week, rg: Q.label || RANGES[store.range].label, m: store.mode, n, r, s: Math.round((Date.now() - Q.start) / 1000) });
+    if (store.history.length > 300) store.history = store.history.slice(-300);
+    save();
+  }
   const msg = rate === 1 ? "パーフェクト！すごい！" : rate >= .8 ? "よくできました！" : rate >= .5 ? "あと少し！がんばろう" : "もう一回やってみよう！";
   const missed = [...new Set(Q.missed)];
   $app.innerHTML = `
@@ -541,7 +565,7 @@ function result() {
       <button type="button" class="sub-btn" id="toHome">はじめにもどる</button>
     </div>`;
   bindRows();
-  if (missed.length) $app.querySelector("#retry").onclick = () => { const c = store.count; store.count = missed.length; startQuiz(missed); store.count = c; };
+  if (missed.length) $app.querySelector("#retry").onclick = () => { const c = store.count; store.count = missed.length; startQuiz(missed, "まちがえた問題"); store.count = c; };
   $app.querySelector("#again").onclick = () => startQuiz(RANGES[store.range].pick());
   $app.querySelector("#toHome").onclick = home;
   window.scrollTo(0, 0);
@@ -572,6 +596,47 @@ function list() {
     if (!armed) { armed = true; $app.querySelector("#resetNote").hidden = false; return; }
     store.marks = {}; save(); list();
   };
+  window.scrollTo(0, 0);
+}
+
+/* ---------- HISTORY ---------- */
+const fmtDate = t => { const d = new Date(t); const z = n => String(n).padStart(2, "0"); return `${d.getMonth() + 1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]}) ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function history() {
+  const h = store.history.slice().reverse();
+  const today = dayKey(Date.now());
+  const todayRuns = h.filter(x => dayKey(x.t) === today);
+  const days = new Set(h.map(x => dayKey(x.t))).size;
+  const totalQ = h.reduce((a, x) => a + x.n, 0), totalR = h.reduce((a, x) => a + x.r, 0);
+  // 連続学習日数
+  let streak = 0; { const d = new Date(); for (;;) { const k = dayKey(d.getTime()); if (h.some(x => dayKey(x.t) === k)) { streak++; d.setDate(d.getDate() - 1); } else break; } }
+  const weekName = k => (WEEKS[k] ? WEEKS[k].label : k);
+  let lastDay = "";
+  const rows = h.map(x => {
+    const k = dayKey(x.t), head = k !== lastDay ? `<div class="hday">${k === today ? "今日" : fmtDate(x.t).split(" ")[0]}</div>` : ""; lastDay = k;
+    const rate = x.r / x.n;
+    return head + `<div class="hrow">
+      <div class="htime">${fmtDate(x.t).split(" ")[1]}</div>
+      <div class="hinfo"><b>${weekName(x.w)}</b> ・ ${x.rg}${x.m === "listen" ? " ・ 聞いて" : ""}<small>${x.n}もん ・ ${x.s ? Math.floor(x.s / 60) + "分" + (x.s % 60) + "秒" : ""}</small></div>
+      <div class="hscore ${rate === 1 ? "gold" : rate >= .8 ? "good" : ""}">${x.r}<span>/${x.n}</span></div>
+    </div>`;
+  }).join("");
+  $app.innerHTML = `
+    <div class="top"><button type="button" class="icon-btn" id="back">← もどる</button><span class="unit">きろく</span></div>
+    <div class="panel">
+      <div class="stats">
+        <div><strong>${todayRuns.length}</strong><span>今日</span></div>
+        <div><strong>${streak}</strong><span>連続日数</span></div>
+        <div><strong>${h.length}</strong><span>合計回数</span></div>
+        <div><strong>${totalQ ? Math.round(totalR / totalQ * 100) : 0}<i>%</i></strong><span>正答率</span></div>
+      </div>
+      <p class="note">${days ? `${days}日間 学習しました` : "まだ きろくがありません。クイズを1回やると ここに残ります"}</p>
+    </div>
+    ${rows ? `<div class="hist">${rows}</div>` : ""}
+    ${h.length ? `<button type="button" class="sub-btn" id="hreset">きろくを ぜんぶ消す</button><p class="note" id="hresetNote" hidden>もう一度おすと消えます(□□□ は消えません)</p>` : ""}`;
+  $app.querySelector("#back").onclick = home;
+  const rb = $app.querySelector("#hreset"); let armed = false;
+  if (rb) rb.onclick = () => { if (!armed) { armed = true; $app.querySelector("#hresetNote").hidden = false; return; } store.history = []; save(); history(); };
   window.scrollTo(0, 0);
 }
 
