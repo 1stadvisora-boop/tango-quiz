@@ -12,3 +12,7 @@
 ## 保護者ページ
 
 学習のきろくの集計は https://1stadvisora-boop.github.io/tango-quiz/parent.html で見られます。設定手順は `apps-script/README.md`。
+
+## 保護者アプリ(Android)
+
+`tango-quiz-parent.apk`(https://github.com/1stadvisora-boop/tango-quiz/releases/tag/latest)は保護者ページと同じ集計に加えて、設定した時刻にその日の学習記録を確認し、無ければ「本日の学習記録が確認できません」とプッシュ通知します。

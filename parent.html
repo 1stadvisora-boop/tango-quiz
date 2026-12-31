@@ -85,6 +85,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .meter { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
 .meter i { display: block; height: 100%; background: var(--good); }
 .weeks small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ok { background: var(--good-bg); color: var(--good); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 700; }
+.help { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; background: var(--bg); border-radius: 12px; padding: 10px 14px; }
+.switch input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+.field.inline { flex-direction: row; align-items: center; gap: 8px; }
+.field.inline input { width: auto; font-size: 18px; font-weight: 700; padding: 6px 10px; }
 .steps { margin: 0; padding-left: 1.4em; font-size: 14px; line-height: 1.7; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -280,6 +286,7 @@ function render() {
       ${names.length > 1 ? `<div class="row" id="childSeg"><button type="button" class="btn" data-c="" aria-pressed="${!child}">全員</button>${names.map(n => `<button type="button" class="btn" data-c="${esc(n)}" aria-pressed="${child === n}">${esc(n)}</button>`).join("")}</div>` : ""}
       <div class="row" id="rangeSeg">${[7, 30, 90].map(r => `<button type="button" class="btn" data-r="${r}" aria-pressed="${cfg.range === r}">${r}日</button>`).join("")}</div>
     </div>
+    ${all.some(x => dayKey(x.t) === dayKey(now)) ? `<div class="ok">✓ 今日の学習記録があります(${all.filter(x => dayKey(x.t) === dayKey(now)).length}回)</div>` : `<div class="warn">本日の学習記録が確認できません</div>`}
     <div class="panel">
       <div class="label">この${cfg.range}日間${child ? " ・ " + esc(child) : ""}</div>
       <div class="stats">
@@ -290,6 +297,7 @@ function render() {
         <div class="stat"><strong>${Math.round(S.sec / 60)}<i>分</i></strong><span>学習時間の合計</span></div>
       </div>
     </div>
+    ${notifyPanel(child, names)}
     <div class="panel">
       <div class="label">学習カレンダー(12週間)</div>
       <div class="cal">${cal.join("")}</div>
@@ -310,7 +318,47 @@ function render() {
   $app.querySelector("#cfg").onclick = () => setup("");
   const cs = $app.querySelector("#childSeg"); if (cs) cs.onclick = e => { const b = e.target.closest("button"); if (b) { cfg.child = b.dataset.c; save(); render(); } };
   $app.querySelector("#rangeSeg").onclick = e => { const b = e.target.closest("button"); if (b) { cfg.range = +b.dataset.r; save(); render(); } };
+  bindNotify(child);
   window.scrollTo(0, 0);
+}
+
+/* ---------- 通知(Android 保護者アプリでのみ動作) ---------- */
+const native = () => window.AndroidNotify || null;
+function notifyPanel(child, names) {
+  const nt = native();
+  if (!nt) return `<div class="panel"><div class="label">未学習のお知らせ(プッシュ通知)</div>
+    <p class="note">設定した時刻にその日の学習記録を確認し、無ければスマホに通知する機能は <b>Android 保護者アプリ</b> で使えます。<br>
+    <a href="https://github.com/1stadvisora-boop/tango-quiz/releases/download/latest/tango-quiz-parent.apk">tango-quiz-parent.apk をダウンロード</a>(このページと同じ内容 + 通知機能)</p></div>`;
+  let st = {}; try { st = JSON.parse(nt.status()); } catch (e) {}
+  const hh = z(st.hour ?? 20), mm = z(st.minute ?? 0);
+  return `<div class="panel">
+    <div class="label">未学習のお知らせ(プッシュ通知)</div>
+    <p class="help">毎日この時刻に記録を確認し、その日の学習記録が無ければ「本日の学習記録が確認できません」と通知します。</p>
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="nfOn" ${st.enabled ? "checked" : ""}><span>通知する</span></label>
+      <label class="field inline"><span>確認する時刻</span><input type="time" id="nfTime" value="${hh}:${mm}" step="300"></label>
+    </div>
+    ${names.length > 1 ? `<p class="note">対象: ${child ? esc(child) + "(上の切り替えで選んだ人)" : "全員(だれか1人でも学習していれば通知しません)"}</p>` : ""}
+    <div class="row"><button type="button" class="btn primary" id="nfSave">保存</button><button type="button" class="btn" id="nfTest">いま確認してみる</button><button type="button" class="btn" id="nfSys">通知の設定を開く</button></div>
+    ${st.notifOk === false ? `<div class="warn">通知の許可がオフです。「通知の設定を開く」から許可してください。</div>` : ""}
+    ${st.exact === false ? `<p class="note">※ 時刻ぴったりに通知するには、この端末の設定で「アラームとリマインダー」を許可してください。<button type="button" class="btn" id="nfExact">許可画面を開く</button></p>` : ""}
+    <p class="note" id="nfMsg">${st.last ? "前回の確認: " + esc(st.last) : ""}</p>
+  </div>`;
+}
+function bindNotify(child) {
+  const nt = native(); if (!nt) return;
+  const msg = () => $app.querySelector("#nfMsg");
+  const saveNf = () => {
+    const [h, m] = $app.querySelector("#nfTime").value.split(":").map(Number);
+    const on = $app.querySelector("#nfOn").checked;
+    nt.configure(cfg.url, child || "", h || 0, m || 0, on);
+    msg().textContent = on ? `保存しました。毎日 ${z(h)}:${z(m)} に確認します` : "通知をオフにしました";
+  };
+  $app.querySelector("#nfSave").onclick = saveNf;
+  $app.querySelector("#nfOn").onchange = saveNf;
+  $app.querySelector("#nfTest").onclick = () => { saveNf(); msg().textContent = "確認中…"; window.onNotifyTest = r => { msg().textContent = "結果: " + r; }; nt.testNow(); };
+  $app.querySelector("#nfSys").onclick = () => nt.openSettings();
+  const ex = $app.querySelector("#nfExact"); if (ex) ex.onclick = () => nt.openExactAlarmSettings();
 }
 
 (async () => {

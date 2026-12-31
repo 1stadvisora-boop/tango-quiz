@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths: ["android/**", "index.html", ".github/workflows/android.yml"]
+    paths: ["android/**", "index.html", "parent.html", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,12 +14,12 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - name: Copy latest web app into the Android project
-        run: cp index.html icon-192.png android/app/src/main/assets/
+        run: cp index.html icon-192.png android/app/src/main/assets/ && cp parent.html android/parent/src/main/assets/
       - name: Build release APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon -q
       - name: Rename
-        run: cp android/app/build/outputs/apk/release/app-release.apk tango-quiz.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk tango-quiz.apk && cp android/parent/build/outputs/apk/release/parent-release.apk tango-quiz-parent.apk
       - name: Publish to the "latest" release
         uses: softprops/action-gh-release@v2
         with:
@@ -28,5 +28,9 @@ jobs:
           body: |
             Android用アプリ(APK)です。スマホで `tango-quiz.apk` をダウンロードして開くとインストールできます。
             初回は「提供元不明のアプリ」の許可を求められます。
-          files: tango-quiz.apk
+            - `tango-quiz.apk` … お子さん用(クイズ本体)
+            - `tango-quiz-parent.apk` … 保護者用(学習記録の集計 + 未学習のときのプッシュ通知)
+          files: |
+            tango-quiz.apk
+            tango-quiz-parent.apk
           prerelease: false
